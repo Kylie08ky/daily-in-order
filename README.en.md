@@ -160,7 +160,7 @@ In **Where your time went**, switch between **By category** and **By project** t
 <td width="50%" valign="top">
 <strong>Learning modules &amp; activities</strong><br />
 <a href="docs/images/learning-demo-en.jpg"><img src="docs/images/learning-demo-en.jpg" alt="Learning modules &amp; activities" width="100%" /></a>
-<br />Weekly targets, actual time and course counts remain distinct.
+<br />Weekly targets, actual time and course counts remain distinct; the weekly learning target on the Today overview is the sum of the module targets.
 </td>
 <td width="50%" valign="top">
 <strong>Reading room</strong><br />

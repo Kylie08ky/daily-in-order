@@ -41,3 +41,16 @@ export function learningModules(s:State,data:ReturnType<typeof learningInvestmen
   minutes:data.items.filter(c=>c.category===key).reduce((n,c)=>n+c.minutes,0)
  }));
 }
+
+/**
+ * The weekly learning target shown outside the learning page (Today overview).
+ * Module targets set on the learning page win: the target is their sum.
+ * Only when no module has a target does the older overall "每周学习目标" setting apply.
+ */
+export function learningWeeklyTarget(s:State){
+ const modules=Object.entries(s.life.preferences.learningModuleWeekly).filter(([,m])=>m>0);
+ const sum=modules.reduce((n,[,m])=>n+m,0);
+ if(sum>0)return {minutes:sum,source:'modules' as const,count:modules.length};
+ const overall=s.life.preferences.germanWeekly||0;
+ return {minutes:overall,source:overall>0?'overall' as const:'none' as const,count:0};
+}

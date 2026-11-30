@@ -160,7 +160,7 @@ AI 会把想法整理成可编辑的草稿，关联项目、任务与日期。�
 <td width="50%" valign="top">
 <strong>学习模块与子项</strong><br />
 <a href="docs/images/learning-demo-zh.jpg"><img src="docs/images/learning-demo-zh.jpg" alt="学习模块与子项" width="100%" /></a>
-<br />周目标、实际时长与课程数量分别展示。
+<br />周目标、实际时长与课程数量分别展示；今日概览的学习周目标是各模块周目标之和。
 </td>
 <td width="50%" valign="top">
 <strong>阅读书房</strong><br />
