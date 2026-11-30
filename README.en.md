@@ -53,7 +53,7 @@ The assistant turns your ideas into an editable draft with linked projects, task
 
 ## Bring a monthly goal into your day
 
-**Monthly goals → Weekly allocation → Daily plans → Focus → Review**
+**Time budget → Weekly allocation → Daily plans → Focus → Review**
 
 Choose the projects you want to work on this month and estimate the time they need. Allocate that time across weeks, then schedule tasks around fixed commitments and the time available each day.
 
@@ -64,8 +64,8 @@ Follow a 12-hour design goal through weekly allocation, daily scheduling, a time
 <table>
 <tr>
 <td width="50%" valign="top">
-<strong>Monthly goals</strong><br />
-<a href="docs/images/monthly-demo-en.jpg"><img src="docs/images/monthly-demo-en.jpg" alt="Monthly goals" width="100%" /></a>
+<strong>Time budget</strong><br />
+<a href="docs/images/monthly-demo-en.jpg"><img src="docs/images/monthly-demo-en.jpg" alt="Time budget" width="100%" /></a>
 <br />Set a time budget for each project and allocate it across weeks.
 </td>
 <td width="50%" valign="top">
@@ -86,6 +86,7 @@ Follow a 12-hour design goal through weekly allocation, daily scheduling, a time
 - **Linked to your days**: put a subtask on a day to create a linked daily task. Ticking it on Today, in the task pool or on Monthly goals updates all three; time is recorded only on the daily task, so it is counted once.
 - **Task pool “Month goals”** lists this month's open subtasks by goal: tick them, add them to today or change the day; a subtask already on a day shows that date. **This week** on Today lists subtasks assigned to this week that have no day yet.
 - Cancelled subtasks are kept but no longer count toward progress.
+- The step in Plan & calendar that splits monthly time across projects is now called **Time budget**, so it isn't confused with Monthly goals; it works as before.
 
 ### One task can span several days
 

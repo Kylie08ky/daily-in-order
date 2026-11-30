@@ -7,7 +7,7 @@ import {usageSelection,type UsageProgress} from '../lib/usage-guide';
 import './usage-guide.css';
 type Props={openAI:(prompt?:string)=>void;openPlanning:()=>void;openLearning:()=>void;record:(t:Task)=>void;state:State;guide:UsageProgress;change:(g:UsageProgress)=>void;close:()=>void;busy:boolean;createProject:()=>void;createTask:(projectId:string)=>void;schedule:(t:Task)=>void;openTimeline:(t:Task)=>void;openProject:(id:string)=>void;complete:(t:Task)=>void;openStats:()=>void;openFeedback:()=>void};
 export default function UsageGuide({openAI,openPlanning,openLearning,record,state:s,guide:g,change,close,busy,createProject,createTask,schedule,openTimeline,openProject,complete,openStats,openFeedback}:Props){
- const {project,task,scheduled,step}=usageSelection(s,g),heading=useRef<HTMLHeadingElement>(null),titles=['项目与月度目标','选择任务与学习子项','安排日期与分段','记录投入与调整剩余','找到反馈入口'];
+ const {project,task,scheduled,step}=usageSelection(s,g),heading=useRef<HTMLHeadingElement>(null),titles=['项目与月度投入','选择任务与学习子项','安排日期与分段','记录投入与调整剩余','找到反馈入口'];
  useEffect(()=>{heading.current?.focus();heading.current?.scrollIntoView({block:'nearest'});},[step]);
  const next=()=>{change({...g,step:step+1,awaiting:null});if(step===1&&task)openTimeline(task);if(step===2&&task)openTimeline(task);};
  return <section className="panel usage-guide" aria-label={ui("工作台操作引导")}><header><div><span className="eyebrow">{ui("跟着做 · 第")}{step+1} {ui("/ 5 步")}</span><h2 ref={heading} tabIndex={-1}>{ui(titles[step])}</h2></div><button className="icon-btn" aria-label={ui("退出操作引导")} onClick={close}><X size={18}/></button></header>

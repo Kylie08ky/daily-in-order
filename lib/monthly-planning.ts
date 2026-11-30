@@ -20,7 +20,7 @@ export function applyMonthlyCommand(s:State,command:Command){
  }else if(command.type==='monthly.goal.remove'){
   const p=z.object({month:monthKey,projectId:z.string().min(1).max(100)}).parse(command.payload);
   const plan=s.monthlyPlans.find(x=>x.month===p.month);if(plan)plan.goals=plan.goals.filter(g=>g.projectId!==p.projectId);
- }else throw Error('未知月度目标操作。');
+ }else throw Error('未知月度投入操作。');
 }
 export function monthlyMetrics(s:State,plan:MonthlyPlan){
  const weeks=monthWeeks(plan.month,plan.weekStart),tasks=liveTasks(s),investment=investmentByTask(s);

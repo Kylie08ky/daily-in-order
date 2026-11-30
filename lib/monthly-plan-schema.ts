@@ -25,7 +25,7 @@ export function monthWeeks(month:string,weekStart:MonthlyPlan['weekStart']='mond
 }
 /** Largest-remainder apportionment: whole minutes, exact total, proportional to in-month days. */
 export function distributeMonth(minutes:number,weeks:ReturnType<typeof monthWeeks>){
- if(!Number.isInteger(minutes)||minutes<0||minutes>44640)throw Error('月度目标时长无效。');
+ if(!Number.isInteger(minutes)||minutes<0||minutes>44640)throw Error('月度投入时长无效。');
  const days=weeks.reduce((n,w)=>n+w.days,0);
  const parts=weeks.map((w,i)=>({key:w.key,i,value:Math.floor(minutes*w.days/days),fraction:minutes*w.days/days%1}));
  let left=minutes-parts.reduce((n,p)=>n+p.value,0);
@@ -38,6 +38,6 @@ export function assertMonthlyPlan(plan:MonthlyPlan){
  for(const goal of plan.goals){
   if(goal.minutes>weeks.reduce((n,w)=>n+w.days*1440,0)||weeks.some(w=>(goal.weeks[w.key]??0)>w.days*1440))throw Error('目标时长超过该时段的总时长。');
   if(Object.keys(goal.weeks).some(key=>!valid.has(key)))throw Error('周分配不属于这个月份。');
-  if(Object.values(goal.weeks).reduce((a,b)=>a+b,0)>goal.minutes)throw Error('每周分配合计不能超过月度目标。');
+  if(Object.values(goal.weeks).reduce((a,b)=>a+b,0)>goal.minutes)throw Error('每周分配合计不能超过月度投入。');
  }
 }
