@@ -76,6 +76,17 @@ Follow a 12-hour design goal through weekly allocation, daily scheduling, a time
 </tr>
 </table>
 
+### Monthly goals: break goals into subtasks you can tick off (v0.29.0 preview)
+
+**Monthly goals** in the sidebar holds a few goals per month. Mark each as Must or Nice to have, and optionally link a project, project module or learning item. Progress can be the share of ticked subtasks, an amount (e.g. 16 → 64 videos) or time (e.g. 40h this month); in this first version, amount and time are updated by hand.
+
+- **Subtasks** have a title, a one-sentence “done when”, an estimate, and an optional due date and week. Amount goals can have milestones; when you tick one, you can record the actual amount.
+- **Overview**: one card per goal with progress, items left, next due date, estimate and time spent; the top shows overall progress and how many Must goals are done. Overdue unticked subtasks turn orange and are never moved automatically.
+- **Weekly**: one column per week, comparing the estimate assigned to that week with the time available; overloads turn orange.
+- **Linked to your days**: put a subtask on a day to create a linked daily task. Ticking it on Today, in the task pool or on Monthly goals updates all three; time is recorded only on the daily task, so it is counted once.
+- **Task pool “Month goals”** lists this month's open subtasks by goal: tick them, add them to today or change the day; a subtask already on a day shows that date. **This week** on Today lists subtasks assigned to this week that have no day yet.
+- Cancelled subtasks are kept but no longer count toward progress.
+
 ### One task can span several days
 
 Plan two hours of a six-hour task this week and four hours next week, without creating duplicate tasks. Each session's actual effort stays linked to the original task.

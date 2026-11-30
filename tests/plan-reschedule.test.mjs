@@ -49,7 +49,7 @@ test('partly worked task: worked part stays on its day, only the remainder moves
  assert.deepEqual(next.sessions,sessions);assert.equal(next.tasks[0].actual,25);
  assert.equal(minutesInRange(investmentByTask(next).get('t'),'2026-11-20'),25);assert.equal(minutesInRange(investmentByTask(next).get('t'),'2026-11-24'),0);
  assert.equal(timelineItems(next,'2026-11-20',next.tasks)[1]?.status??timelineItems(next,'2026-11-20',next.tasks)[0].status,'partial');
- const m=planningMetrics(next,next.tasks[0]);assert.deepEqual([m.actual,m.remaining,m.scheduled,m.unallocated],[25,95,95,0]);
+ const m=planningMetrics(next,next.tasks[0],'2026-11-23');assert.deepEqual([m.actual,m.remaining,m.scheduled,m.unallocated],[25,95,95,0]);
 });
 
 test('merge with one worked and two unworked segments never exceeds what the task still needs',()=>{

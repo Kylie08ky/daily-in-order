@@ -1,3 +1,5 @@
+import {applyGoalCommand} from './goal-commands.ts';
+import {goalLinksStale,syncGoalLinks} from './goal-plans.ts';
 import {completeWithProgress} from './completion-progress.ts';
 import {applyClassification} from './classification-commands.ts';
 import {classificationSignature,inheritClassification} from './task-classification.ts';
@@ -23,7 +25,13 @@ import { z } from 'zod';
 import {applyLifeCommand} from './life-commands.ts';
 import { type State,type Command,idString,dateString,optionalDate,optionalTime,projectModuleGroups,progressBasisSchema,taskInput,repeatSchema,projectInput,settingsSchema,assertTask,validateState,initializeDay,businessDate,offsetDate,liveTasks,finished,capacity,recommendations,occurs } from './model.ts';
 
+/** Every command ends with subtasks mirroring their linked daily tasks, wherever the task was completed or reopened. */
 export function applyCommand(input:State,command:Command,instant=new Date(),newId:()=>string=()=>crypto.randomUUID()):State{
+ const next=applyCore(input,command,instant,newId);
+ return goalLinksStale(next)?syncGoalLinks(next===input?structuredClone(next):next):next;
+}
+function applyCore(input:State,command:Command,instant:Date,newId:()=>string):State{
+ if(command.type.startsWith('goal.'))return applyGoalCommand(input,command,instant,applyCommand);
  if(command.type==='task.complete.progress')return completeWithProgress(input,command,instant,applyCommand);
  if(command.type.startsWith('classification.'))return applyClassification(input,command,instant);
  if(command.type==='task.dates.correct'){

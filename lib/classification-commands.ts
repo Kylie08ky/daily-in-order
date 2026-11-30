@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {type State,type Command,validateState} from './model.ts';
+import {STATE_SCHEMA_VERSION} from './schema-version.ts';
 import {classificationChange} from './classification-schema.ts';
 import {classificationSignature} from './task-classification.ts';
 const same=(a:unknown,b:unknown)=>JSON.stringify(a??null)===JSON.stringify(b??null);
@@ -21,5 +22,5 @@ export function applyClassification(input:State,command:Command,instant=new Date
   audit.undone=true;
  }else throw Error('未知分类操作。');
  // Validate without normalizing other fields or materializing recurring dates.
- s.schemaVersion=18;validateState(s);return s;
+ s.schemaVersion=STATE_SCHEMA_VERSION;validateState(s);return s;
 }
