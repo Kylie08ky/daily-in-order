@@ -50,3 +50,9 @@ test('pool rows: checkbox, + Add to today, 📅 that shows the scheduled day, �
  assert.ok(wb.includes("{id:'goals',label:ui(\"月度目标\"),icon:Target}"));
  assert.ok(wb.includes("{date===today&&<WeekGoalTodo state={s} busy={busy} mutate={mutate} error={error}/>}"));
 });
+
+test('goal cards are left-aligned, top-aligned, full-width columns whose long titles wrap instead of overflowing',()=>{
+ const css=fs.readFileSync('app/monthly-goals.css','utf8'),card=css.match(/\.goal-card\{[^}]*\}/)[0];
+ for(const rule of ['grid-template-columns:minmax(0,1fr)','justify-content:stretch','justify-items:stretch','align-content:start','align-items:start','text-align:left'])assert.ok(card.includes(rule),rule);
+ assert.match(css,/\.goal-card-title\{[^}]*overflow-wrap:anywhere/);
+});
