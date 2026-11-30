@@ -4,6 +4,7 @@ import {businessDate,finished,validateState} from './model.ts';
 import {monthKey} from './monthly-plan-schema.ts';
 import {goalSchema,goalSubtaskSchema,goalPlanSchema,type GoalPlan} from './goal-plan-schema.ts';
 import {findGoal,findSubtask,liveLinkedTask,subtaskForTask,syncGoalLinks} from './goal-plans.ts';
+import {planSeconds,planningSignature,remainingMinutes} from './task-plans.ts';
 
 type Apply=(s:State,c:Command,instant?:Date)=>State;
 const id=z.string().min(1).max(100).regex(/^[\w.:-]+$/);
@@ -116,6 +117,16 @@ export function applyGoalCommand(input:State,command:Command,instant:Date,apply:
    const linked=liveLinkedTask(s.tasks,st);
    if(linked){
     if(finished(linked))throw Error('子任务已完成，无需再安排。');
+    if(linked.plans){
+     // A split task: schedule the unscheduled remainder as one new segment through "调整剩余计划" (task.plan.reestimate):
+     // the remaining time stays the same, upcoming segments without recorded time are kept, older ones are closed with their history.
+     // The client-supplied id names the segment, so a retry finds it and changes nothing.
+     if(linked.plans.some(x=>x.id===p.taskId))break;
+     const kept=linked.plans.filter(x=>!x.closed&&x.date>=today&&planSeconds(s,linked,x)===0).map(({id,date,start,minutes})=>({id,date,start,minutes}));
+     const free=remainingMinutes(linked)-kept.reduce((n,x)=>n+x.minutes,0);
+     if(free<=0)throw Error('这个事项剩下的部分都已排好，请在分段安排中调整。');
+     s=apply(s,{type:'task.plan.reestimate',payload:{id:linked.id,expected:planningSignature(linked),remaining:Math.round(remainingMinutes(linked)),plans:[...kept,{id:p.taskId,date:p.date,start:p.start,minutes:Math.min(1440,Math.ceil(free))}]}},instant);break;
+    }
     if(linked.date===p.date&&linked.start===p.start)break;
     s=apply(s,{type:'task.schedule',payload:{id:linked.id,date:p.date,start:p.start}},instant);break;
    }

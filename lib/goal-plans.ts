@@ -1,5 +1,8 @@
 import {monthWeeks} from './monthly-plan-schema.ts';
 import {investmentByTask} from './task-investment.ts';
+import type {State} from './model.ts';
+import {linkedTaskDay} from './goal-task-day.ts';
+const onDay=(s:State,st:GoalSubtask)=>{const t=liveLinkedTask(s.tasks,st);return !!t&&!!linkedTaskDay(s,t).date;};
 import type {GoalPlan,Goal,GoalSubtask} from './goal-plan-schema.ts';
 export * from './goal-plan-schema.ts';
 
@@ -82,10 +85,10 @@ export function planSummary(plan:GoalPlan){
  return {ratio:ps.length?ps.reduce((n,x)=>n+x.p.ratio,0)/ps.length:0,goals:ps.length,complete:ps.filter(x=>x.p.ratio>=1&&(x.p.kind!=='checklist'||x.p.total>0)).length,must:must.length,mustComplete:must.filter(x=>x.p.ratio>=1&&(x.p.kind!=='checklist'||x.p.total>0)).length};
 }
 
-/** Open subtasks assigned to the week containing `date`, across month plans, that are not yet on a day (unlinked, or linked to a task with no day). */
-export function weekTodo<S extends StateLike>(s:S,weekKey:string){
+/** Open subtasks assigned to the week containing `date`, across month plans, that are not yet on a day (unlinked, or linked to a task with no open day ahead). */
+export function weekTodo(s:State,weekKey:string){
  const out:{plan:GoalPlan;goal:Goal;st:GoalSubtask}[]=[];
- for(const plan of s.goalPlans)for(const goal of plan.goals)for(const st of goal.subtasks)if(st.week===weekKey&&st.status==='open'&&!liveLinkedTask(s.tasks,st)?.date)out.push({plan,goal,st});
+ for(const plan of s.goalPlans)for(const goal of plan.goals)for(const st of goal.subtasks)if(st.week===weekKey&&st.status==='open'&&!onDay(s,st))out.push({plan,goal,st});
  return out.sort((a,b)=>(a.st.due||'9999').localeCompare(b.st.due||'9999'));
 }
 
