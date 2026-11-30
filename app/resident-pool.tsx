@@ -1,8 +1,9 @@
 import TaskClassification,{TaskObjectFields} from './task-classification';
 import {useState,type ReactNode} from 'react';
-import {CalendarPlus,MoreHorizontal,GripVertical,Plus,RotateCcw} from 'lucide-react';
+import {Archive,CalendarPlus,MoreHorizontal,GripVertical,Plus,RotateCcw} from 'lucide-react';
 import {type State,type Task,type TaskInput,type Command,businessDate,formatTime as fmt,liveProjects} from '../lib/model';
 import {residentKind,residentStatus,residentAvailable,residentOccurrence,type Resident,type ResidentKind} from '../lib/resident-tasks';
+import {poolSections,type PoolSection} from '../lib/pool-sections';
 import {LearningChoice} from './learning-reassign';
 import DurationInput from './duration-input';
 import {t as ui} from '../lib/i18n';
@@ -13,14 +14,12 @@ const kindLabel=(kind:ResidentKind)=>kind==='long-term'?'长期常驻':'阶段�
 type PoolProps={error?:string;state:State;busy:boolean;mode:'calendar'|'manage';loose:Task[];row:(t:Task)=>ReactNode;use:(t:Resident,date:string)=>void;edit:(t:Resident)=>void;mutate:Mutation};
 export default function ResidentPool({state:s,busy,mode,loose,row,use,edit,mutate,error=''}:PoolProps){
  const [project,setProject]=useState('all'),[module,setModule]=useState('all'),[showInactive,setShowInactive]=useState(false),[weekOnly,setWeekOnly]=useState(false);
- const [active,setActive]=useState<ResidentKind|'once'|'all'|'goals'>('all');
- const goalFilter={project,module,weekOnly},goalCount=mode==='calendar'?poolGoalCount(s,goalFilter,businessDate(s.settings)):0,goalSection=<GoalPool state={s} busy={busy} mutate={mutate} error={error} filter={goalFilter}/>;
- const hasGoals=mode==='calendar'&&(s.goalPlans.some(p=>p.month===businessDate(s.settings).slice(0,7)&&p.goals.length>0)||poolGoalCount(s,{project:'all',module:'all',weekOnly:false},businessDate(s.settings))>0);
- const matches=(t:TaskInput)=>(project==='all'||t.projectId===project)&&(module==='all'||t.moduleId===module);
- const entries=s.templates.filter(t=>matches(t.task)),today=businessDate(s.settings);
- const available=(kind:ResidentKind)=>entries.filter(t=>residentKind(t)===kind&&residentAvailable(s,t));
- const pending=(kind:ResidentKind)=>loose.filter(t=>matches(t)&&t.sourceTemplateId&&residentKind(s.templates.find(e=>e.id===t.sourceTemplateId))===kind);
- const oneOff=loose.filter(t=>matches(t)&&!t.sourceTemplateId),inactive=entries.filter(t=>!residentAvailable(s,t));
+ const [active,setActive]=useState<'all'|'goals'|'resident'|'other'>('all');
+ const today=businessDate(s.settings),goalFilter={project,module,weekOnly};
+ const sec=poolSections(s,mode==='calendar'?loose:[],goalFilter,today),goalCount=mode==='calendar'?sec.counts.goals:0,goalSection=<GoalPool state={s} busy={busy} mutate={mutate} error={error} filter={goalFilter}/>;
+ const hasGoals=mode==='calendar'&&(s.goalPlans.some(p=>p.month===today.slice(0,7)&&p.goals.length>0)||poolGoalCount(s,{project:'all',module:'all',weekOnly:false},today)>0);
+ const counts={...sec.counts,goals:goalCount,all:sec.counts.all-sec.counts.goals+goalCount};
+ const inactive=s.templates.filter(t=>(project==='all'||t.task.projectId===project)&&(module==='all'||t.task.moduleId===module)&&!residentAvailable(s,t));
  const card=(t:Resident)=>{
   const status=residentStatus(t),enabled=residentAvailable(s,t),projectName=s.projects.find(p=>p.id===t.task.projectId)?.name||ui('独立事项'),moduleName=s.modules.find(m=>m.id===t.task.moduleId)?.name;
   return <article key={t.id} className="resident-card" draggable={!busy&&enabled} onDragStart={e=>{e.dataTransfer.setData('text/template-id',t.id);e.dataTransfer.effectAllowed='copy';}}>
@@ -29,19 +28,28 @@ export default function ResidentPool({state:s,busy,mode,loose,row,use,edit,mutat
     <div className="resident-title"><strong title={t.task.title}>{t.task.title}</strong><button className="resident-icon" title={ui('编辑常驻入口')} aria-label={ui('编辑常驻入口')+'：'+t.task.title} onClick={()=>edit(t)}><MoreHorizontal size={16}/></button></div>
     <div className="resident-meta"><span title={[projectName,moduleName].filter(Boolean).join(' · ')}>{projectName}{moduleName?' · '+moduleName:''}</span><span className="resident-duration">{fmt(t.task.minutes)}</span>{!enabled&&<span className="resident-status">{ui(status==='paused'?'已暂停':status==='archived'?'已归档':'项目已结束')}</span>}</div>
     <div className="resident-bottom"><div className="resident-quick-actions">
-     {enabled?<><button className="resident-icon resident-add" disabled={busy} title={ui('加入今天')} aria-label={ui('加入今天')+'：'+t.task.title} onClick={()=>use(t,today)}><Plus size={16}/></button><button className="resident-icon" disabled={busy} title={ui('选择日期')} aria-label={ui('选择日期')+'：'+t.task.title} onClick={()=>use(t,'')}><CalendarPlus size={16}/></button></>:status!=='active'&&<button className="resident-icon" disabled={busy} title={ui('恢复入口')} aria-label={ui('恢复入口')+'：'+t.task.title} onClick={()=>void mutate({type:'template.status',payload:{id:t.id,status:'active'}},ui('入口已恢复。'))}><RotateCcw size={16}/></button>}
+     {enabled?<><button className="resident-icon resident-add" disabled={busy} title={ui('加入今天')} aria-label={ui('加入今天')+'：'+t.task.title} onClick={()=>use(t,today)}><Plus size={16}/></button><button className="resident-icon" disabled={busy} title={ui('选择日期')} aria-label={ui('选择日期')+'：'+t.task.title} onClick={()=>use(t,'')}><CalendarPlus size={16}/></button>{residentKind(t)==='stage'&&<button className="resident-icon resident-finish" disabled={busy} title={ui('完成并归档')} aria-label={ui('完成并归档')+'：'+t.task.title} onClick={()=>void mutate({type:'template.status',payload:{id:t.id,status:'archived'}},ui('阶段常驻已完成并归档，历史记录保留；可在「暂停与归档入口」恢复。'))}><Archive size={15}/></button>}</>:status!=='active'&&<button className="resident-icon" disabled={busy} title={ui('恢复入口')} aria-label={ui('恢复入口')+'：'+t.task.title} onClick={()=>void mutate({type:'template.status',payload:{id:t.id,status:'active'}},ui('入口已恢复。'))}><RotateCcw size={16}/></button>}
     </div></div>
    </div>
   </article>;
  };
- const groupContent=(kind:ResidentKind)=><>{available(kind).map(card)}{mode==='calendar'&&pending(kind).map(t=><div key={t.id} className="resident-pending"><small>{ui('已有执行待安排')}</small>{row(t)}</div>)}{!available(kind).length&&!(mode==='calendar'&&pending(kind).length)&&<p className="resident-empty">{ui('暂无可选入口')}</p>}</>;
+ const groupContent=(g:PoolSection)=><>{g.entries.map(card)}{mode==='calendar'&&g.pending.map(t=><div key={t.id} className="resident-pending"><small>{ui('已有执行待安排')}</small>{row(t)}</div>)}{!g.entries.length&&!(mode==='calendar'&&g.pending.length)&&<p className="resident-empty">{ui('暂无可选入口')}</p>}</>;
+ const residentGroups=sec.resident.filter(g=>g.entries.length+g.pending.length>0).map(g=><details open key={g.kind} className="resident-group"><summary>{ui(kindLabel(g.kind))}<span>{g.entries.length+g.pending.length}</span></summary>{groupContent(g)}</details>);
+ const empty=<p className="resident-empty">{ui('这里暂时没有事项。')}</p>;
+ const tabs=(['all','goals','resident','other'] as const).filter(kind=>kind!=='goals'||hasGoals);
  return <div className={'resident-pool resident-pool--'+mode}>
   <div className="resident-filters"><select aria-label={ui('按项目筛选')} value={project} onChange={e=>{setProject(e.target.value);setModule('all');}}><option value="all">{ui('全部项目')}</option><option value="">{ui('独立事项')}</option>{liveProjects(s).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select><select aria-label={ui('按模块筛选')} value={module} onChange={e=>setModule(e.target.value)}><option value="all">{ui('全部模块')}</option><option value="">{ui('未分模块')}</option>{s.modules.filter(m=>project==='all'||m.projectId===project).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
-  {mode==='calendar'&&<div className={'resident-tabs'+(hasGoals?' with-goals':'')} aria-label={ui('任务类型')}>{(['all','goals','long-term','stage','once'] as const).filter(kind=>kind!=='goals'||hasGoals).map(kind=><button key={kind} aria-pressed={active===kind&&!showInactive} onClick={()=>{setActive(kind);setShowInactive(false);}} title={ui(kind==='all'?'全部':kind==='goals'?'本月目标的未完成子任务':kind==='once'?'一次性任务':kindLabel(kind))}><span>{ui(kind==='all'?'全部':kind==='goals'?'本月目标':kind==='long-term'?'长期':kind==='stage'?'阶段':'一次性')}</span><small>{kind==='goals'?goalCount:kind==='all'?goalCount+oneOff.length+available('long-term').length+pending('long-term').length+available('stage').length+pending('stage').length:kind==='once'?oneOff.length:available(kind).length+pending(kind).length}</small></button>)}</div>}
+  {mode==='calendar'&&<div className={'resident-tabs'+(hasGoals?' with-goals':'')} aria-label={ui('任务类型')}>{tabs.map(kind=><button key={kind} aria-pressed={active===kind&&!showInactive} onClick={()=>{setActive(kind);setShowInactive(false);}} title={ui(kind==='all'?'全部':kind==='goals'?'本月目标的未完成子任务':kind==='resident'?'长期和阶段常驻入口':'没有关联目标的一次性事项')}><span>{ui(kind==='all'?'全部':kind==='goals'?'本月目标':kind==='resident'?'常驻':'其他待办')}</span><small>{counts[kind]}</small></button>)}</div>}
   <div className="resident-list">
-   {showInactive?<>{inactive.map(card)}{!inactive.length&&<p className="resident-empty">{ui('暂无可选入口')}</p>}</>:mode==='calendar'?<>{(active==='all'||active==='goals')&&hasGoals&&<label className="goal-week-only"><input type="checkbox" checked={weekOnly} onChange={e=>setWeekOnly(e.target.checked)}/>{ui('目标子任务只看本周')}</label>}{active==='goals'?(goalCount?goalSection:<p className="resident-empty">{ui(weekOnly?'本周没有未完成的目标子任务。':'本月目标的子任务都完成了。')}</p>):active==='all'?<>{goalSection}{(['long-term','stage'] as const).filter(kind=>available(kind).length+pending(kind).length>0).map(kind=><details open key={kind} className="resident-group"><summary>{ui(kindLabel(kind))}<span>{available(kind).length+pending(kind).length}</span></summary>{groupContent(kind)}</details>)}{oneOff.length>0&&<details open className="resident-group"><summary>{ui('一次性任务')}<span>{oneOff.length}</span></summary>{oneOff.map(row)}</details>}{!goalCount&&!oneOff.length&&!entries.some(t=>residentAvailable(s,t))&&!pending('long-term').length&&!pending('stage').length&&<p className="resident-empty">{ui('这里暂时没有事项。')}</p>}</>:active==='once'?oneOff.length?oneOff.map(row):<p className="resident-empty">{ui('这里暂时没有事项。')}</p>:groupContent(active)}</>:(['long-term','stage'] as const).map(kind=><details open key={kind} className="resident-group"><summary>{ui(kind==='long-term'?'常驻任务模板':kindLabel(kind))}<span>{available(kind).length}</span></summary>{groupContent(kind)}</details>)}
+   {showInactive?<>{inactive.map(card)}{!inactive.length&&<p className="resident-empty">{ui('暂无可选入口')}</p>}</>:mode==='calendar'?<>
+    {(active==='all'||active==='goals')&&hasGoals&&<label className="goal-week-only"><input type="checkbox" checked={weekOnly} onChange={e=>setWeekOnly(e.target.checked)}/>{ui('目标子任务只看本周')}</label>}
+    {active==='goals'?(goalCount?goalSection:<p className="resident-empty">{ui(weekOnly?'本周没有未完成的目标子任务。':'本月目标的子任务都完成了。')}</p>)
+     :active==='resident'?(counts.resident?residentGroups:empty)
+     :active==='other'?(sec.other.length?sec.other.map(row):empty)
+     :<>{goalCount>0&&goalSection}{residentGroups}{sec.other.length>0&&<details open className="resident-group"><summary>{ui('其他待办')}<span>{sec.other.length}</span></summary>{sec.other.map(row)}</details>}{!counts.all&&empty}</>}
+   </>:sec.resident.map(g=><details open key={g.kind} className="resident-group"><summary>{ui(g.kind==='long-term'?'常驻任务模板':kindLabel(g.kind))}<span>{g.entries.length}</span></summary>{groupContent(g)}</details>)}
   </div>
-  <div className="resident-footer"><button className="text-btn" aria-expanded={showInactive} onClick={()=>setShowInactive(!showInactive)}>{ui(showInactive?'返回可用入口':'暂停与归档入口')}<span>{inactive.length||''}</span></button>{!showInactive&&(mode!=='calendar'||active!=='once')&&<span className="resident-key" title={ui('常驻仅在选用时生成任务，不自动重复排期。')}>＋ {ui('加入今天')}</span>}</div>
+  <div className="resident-footer"><button className="text-btn" aria-expanded={showInactive} onClick={()=>setShowInactive(!showInactive)}>{ui(showInactive?'返回可用入口':'暂停与归档入口')}<span>{inactive.length||''}</span></button>{!showInactive&&(mode!=='calendar'||active!=='other')&&<span className="resident-key" title={ui('常驻仅在选用时生成任务，不自动重复排期。')}>＋ {ui('加入今天')}</span>}</div>
  </div>;
 }
 export function ResidentEditor({state:s,entry,task,sourceTaskId,kind='long-term',busy,mutate,close}:{state:State;entry?:Resident;task:TaskInput;sourceTaskId?:string;kind?:ResidentKind;busy:boolean;mutate:Mutation;close:()=>void}){

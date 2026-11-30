@@ -38,14 +38,14 @@ test('the pool filters (project, module, this week only) apply to subtasks too',
  assert.deepEqual(poolGoalGroups(s,{...all,weekOnly:true},today).flatMap(g=>g.items.map(x=>x.st.id)),['early','v1']);
 });
 
-test('pool rows: checkbox, + Add to today, 📅 that shows the scheduled day, ⋯ edit; goal groups come before resident entries in "All"',()=>{
+test('pool rows: checkbox, + Add to today, 📅 that shows the scheduled day, ⋯ edit; tabs are All / Month goals / Resident / Other, goals first in "All"',()=>{
  const ui=fs.readFileSync('app/goal-ui.tsx','utf8'),pool=fs.readFileSync('app/resident-pool.tsx','utf8'),wb=fs.readFileSync('app/workbench.tsx','utf8');
  assert.ok(ui.includes("className={'check-btn'+(done?' checked':'')}"));
- assert.ok(ui.includes("{pool&&!done&&!cancelled&&!task&&<button type=\"button\" className=\"resident-icon resident-add\""));
- assert.ok(ui.includes("{task?md(task.date):<CalendarPlus size={16}/>}"),'a scheduled subtask shows its day instead of the calendar icon');
+ assert.ok(ui.includes("{pool&&!done&&!cancelled&&!task?.date&&<button type=\"button\" className=\"resident-icon resident-add\""),'+ also shows for a linked task with no day yet');
+ assert.ok(ui.includes("{task?.date?md(task.date):<CalendarPlus size={16}/>}"),'a scheduled subtask shows its day instead of the calendar icon');
  assert.ok(ui.includes("title={ui('编辑子任务')}"));
- assert.ok(pool.includes("(['all','goals','long-term','stage','once'] as const)"));
- assert.ok(pool.indexOf('active===\'all\'?<>{goalSection}{([\'long-term\',\'stage\'] as const)')>0,'goals first in All');
+ assert.ok(pool.includes("(['all','goals','resident','other'] as const)"));
+ assert.ok(pool.includes(":<>{goalCount>0&&goalSection}{residentGroups}{sec.other.length>0&&"),'goals first in All, then 常驻, then 其他待办');
  assert.ok(pool.includes("{ui('目标子任务只看本周')}"));
  assert.ok(wb.includes("{id:'goals',label:ui(\"月度目标\"),icon:Target}"));
  assert.ok(wb.includes("{date===today&&<WeekGoalTodo state={s} busy={busy} mutate={mutate} error={error}/>}"));

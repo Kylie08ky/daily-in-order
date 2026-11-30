@@ -3,7 +3,7 @@ import type {State,Command} from './model.ts';
 import {businessDate,finished,validateState} from './model.ts';
 import {monthKey} from './monthly-plan-schema.ts';
 import {goalSchema,goalSubtaskSchema,goalPlanSchema,type GoalPlan} from './goal-plan-schema.ts';
-import {findGoal,findSubtask,liveLinkedTask,syncGoalLinks} from './goal-plans.ts';
+import {findGoal,findSubtask,liveLinkedTask,subtaskForTask,syncGoalLinks} from './goal-plans.ts';
 
 type Apply=(s:State,c:Command,instant?:Date)=>State;
 const id=z.string().min(1).max(100).regex(/^[\w.:-]+$/);
@@ -62,14 +62,23 @@ export function applyGoalCommand(input:State,command:Command,instant:Date,apply:
    goal.measure.current=goal.measure.kind==='time'?Math.round(p.current):p.current;goal.rev++;break;
   }
   case 'goal.subtask.save':{
-   const p=z.object({month:monthKey,goalId:id,expected:z.number().int().min(0).optional(),subtask:goalSubtaskSchema.pick({id:true,title:true,criterion:true,minutes:true,due:true,week:true,milestone:true})}).parse(command.payload);
+   // `taskId` links an existing daily task ("关联已有事项"): no new task is made; done state and time stay on that task. '' unlinks (the task stays).
+   const p=z.object({month:monthKey,goalId:id,expected:z.number().int().min(0).optional(),taskId:z.union([id,z.literal('')]).optional(),subtask:goalSubtaskSchema.pick({id:true,title:true,criterion:true,minutes:true,due:true,week:true,milestone:true})}).parse(command.payload);
    const {goal}=findGoal(s,p.month,p.goalId),old=goal.subtasks.find(x=>x.id===p.subtask.id);
+   if(p.taskId){
+    const t=s.tasks.find(x=>x.id===p.taskId&&!x.deletedAt&&!x.templateOnly);
+    if(!t)throw Error('要关联的事项不存在或已删除，请刷新后重试。');
+    const other=subtaskForTask(s,t.id);
+    if(other&&other.st.id!==p.subtask.id)throw Error('这个事项已关联到其他子任务。');
+   }
+   let st=old;
    if(old){if(p.expected!==undefined&&p.expected!==old.rev)throw Error(stale);Object.assign(old,p.subtask,{rev:old.rev+1});if(p.subtask.milestone===undefined)delete old.milestone;}
    else{
     if(s.goalPlans.some(x=>x.goals.some(g=>g.subtasks.some(st=>st.id===p.subtask.id))))break;// replayed create
     if(goal.subtasks.length>=200)throw Error('每个目标最多 200 个子任务。');
-    goal.subtasks.push(goalSubtaskSchema.parse({...p.subtask,createdAt:now}));
+    st=goalSubtaskSchema.parse({...p.subtask,createdAt:now});goal.subtasks.push(st);
    }
+   if(st&&p.taskId!==undefined){if(p.taskId)st.taskId=p.taskId;else{delete st.taskId;}}
    break;
   }
   case 'goal.subtask.check':{

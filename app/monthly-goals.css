@@ -78,10 +78,9 @@
 .goal-cancel-btn{margin-right:auto;color:#9a4a3a}
 .fields.cols-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 /* Task pool: goal groups sit first, with the same group style as resident entries. */
-:root .app-shell .resident-tabs.with-goals{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
-:root .app-shell .resident-tabs.with-goals>button{grid-column:span 2}
-:root .app-shell .resident-tabs.with-goals>button:nth-child(1){grid-column:span 2}
-:root .app-shell .resident-tabs.with-goals>button:nth-child(2){grid-column:span 4}
+:root .app-shell .resident-pool .resident-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
+:root .app-shell .resident-pool .resident-tabs button[aria-pressed=true] small{color:#fff;background:#ffffff2e}
+:root .app-shell .resident-quick-actions .resident-finish{color:#6a7364}
 .goal-pool-group .goal-sub{padding:8px;gap:4px 8px;grid-template-columns:auto minmax(0,1fr);align-items:start}
 .goal-pool-group .goal-sub .check-btn{margin-top:2px}
 .goal-pool-group .goal-sub-actions{grid-column:2;justify-content:flex-start;flex-wrap:wrap}

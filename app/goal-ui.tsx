@@ -1,9 +1,9 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {CalendarPlus,Check,MoreHorizontal,Plus,X} from 'lucide-react';
-import {type State,type Command,businessDate,offsetDate,formatTime as fmt} from '../lib/model';
+import {type State,type Command,businessDate,offsetDate,finished,formatTime as fmt} from '../lib/model';
 import {monthWeeks} from '../lib/monthly-plan-schema';
-import {dueState,liveLinkedTask,weekIndex,type Goal,type GoalPlan,type GoalSubtask} from '../lib/goal-plans';
+import {dueState,liveLinkedTask,subtaskForTask,weekIndex,type Goal,type GoalPlan,type GoalSubtask} from '../lib/goal-plans';
 import {dialogBackdrop} from './dialog-backdrop';
 import DurationInput from './duration-input';
 import {t as ui,tr} from '../lib/i18n';
@@ -37,7 +37,7 @@ export function SubtaskMeta({state:s,plan,goal,st,showGoal}:Ref&{state:State;sho
  if(st.due)parts.push(<span key="d" className={'goal-due '+due}>{due==='overdue'?tr('已过期 · 截止 {0}',md(st.due)):tr('截止 {0}',md(st.due))}</span>);
  if(n>0)parts.push(<span key="w">{tr('第 {0} 周',n)}</span>);
  if(st.minutes)parts.push(<span key="m">{fmt(st.minutes)}</span>);
- if(task&&st.status==='open')parts.push(<span key="t" className="goal-on-day">{tr('已安排 {0}',md(task.date))}</span>);
+ if(task&&st.status==='open')parts.push(task.date?<span key="t" className="goal-on-day">{tr('已安排 {0}',md(task.date))}</span>:<span key="t" className="goal-on-day">{ui('已关联事项')}</span>);
  if(st.status==='done'&&st.doneDate)parts.push(<span key="c">{tr('{0} 完成',md(st.doneDate))}</span>);
  if(st.status==='cancelled')parts.push(<span key="x">{ui('已取消')}</span>);
  return <small className="goal-sub-meta">{parts.flatMap((p,i)=>i?[<i key={'s'+i} aria-hidden="true">·</i>,p]:[p])}</small>;
@@ -67,8 +67,8 @@ export function SubtaskRow({state:s,plan,goal,st,busy,actions,showGoal,pool,extr
   <button type="button" className={'check-btn'+(done?' checked':'')} disabled={busy||cancelled} aria-pressed={done} aria-label={(done?ui('撤销完成：'):ui('完成：'))+st.title} onClick={()=>actions.check(ref,!done)}>{done&&<Check size={13}/>}</button>
   <div className="goal-sub-body"><strong title={st.title}>{st.title}</strong>{!pool&&st.criterion&&<span className="goal-sub-criterion">{st.criterion}</span>}<SubtaskMeta state={s} {...ref} showGoal={showGoal}/></div>
   <div className="goal-sub-actions">
-   {pool&&!done&&!cancelled&&!task&&<button type="button" className="resident-icon resident-add" disabled={busy} title={ui('加入今天')} aria-label={ui('加入今天')+'：'+st.title} onClick={()=>void actions.schedule(ref,today)}><Plus size={16}/></button>}
-   {!done&&!cancelled&&<button type="button" className={'resident-icon'+(task?' goal-day':'')} disabled={busy} title={task?tr('已安排 {0}，点此改日期',md(task.date)):ui('安排到某天')} aria-label={(task?tr('已安排 {0}，点此改日期',md(task.date)):ui('安排到某天'))+'：'+st.title} onClick={()=>actions.pick(ref)}>{task?md(task.date):<CalendarPlus size={16}/>}</button>}
+   {pool&&!done&&!cancelled&&!task?.date&&<button type="button" className="resident-icon resident-add" disabled={busy} title={ui('加入今天')} aria-label={ui('加入今天')+'：'+st.title} onClick={()=>void actions.schedule(ref,today)}><Plus size={16}/></button>}
+   {!done&&!cancelled&&<button type="button" className={'resident-icon'+(task?.date?' goal-day':'')} disabled={busy} title={task?.date?tr('已安排 {0}，点此改日期',md(task.date)):ui('安排到某天')} aria-label={(task?.date?tr('已安排 {0}，点此改日期',md(task.date)):ui('安排到某天'))+'：'+st.title} onClick={()=>actions.pick(ref)}>{task?.date?md(task.date):<CalendarPlus size={16}/>}</button>}
    {extra}
    <button type="button" className="resident-icon" disabled={busy} title={ui('编辑子任务')} aria-label={ui('编辑子任务')+'：'+st.title} onClick={()=>actions.edit(ref)}><MoreHorizontal size={16}/></button>
   </div>
@@ -79,14 +79,19 @@ export function SubtaskEditor({state:s,plan,goal,st,busy,mutate,error,close}:{st
  const [id]=useState(()=>st?.id||newId());
  const [title,setTitle]=useState(st?.title||''),[criterion,setCriterion]=useState(st?.criterion||''),[minutes,setMinutes]=useState<number|null>(st?.minutes??60);
  const [due,setDue]=useState(st?.due||''),[week,setWeek]=useState(st?.week||''),[milestone,setMilestone]=useState(st?.milestone===undefined?'':String(st.milestone));
+ const linked=st?liveLinkedTask(s.tasks,st):undefined,[taskId,setTaskId]=useState(linked?.id||'');
+ const candidates=s.tasks.filter(t=>!t.deletedAt&&!t.templateOnly&&(t.id===linked?.id||!finished(t)&&!subtaskForTask(s,t.id))).sort((a,b)=>(a.date||'0').localeCompare(b.date||'0')||a.title.localeCompare(b.title,'zh'));
+ const pickTask=(id:string)=>{setTaskId(id);const t=s.tasks.find(x=>x.id===id);if(t&&!st){if(!title.trim())setTitle(t.title);if(t.minutes)setMinutes(t.minutes);}};
  const weeks=monthWeeks(plan.month,plan.weekStart),count=goal.measure.kind==='count';
  const save=async(e:React.FormEvent)=>{e.preventDefault();
   const subtask={id,title,criterion,minutes:minutes??0,due,week,...(count&&milestone.trim()!==''?{milestone:Number(milestone)}:{})};
-  if(await mutate({type:'goal.subtask.save',payload:{month:plan.month,goalId:goal.id,...(st?{expected:st.rev}:{}),subtask}},st?ui('子任务已保存。'):ui('子任务已添加。')))close();
+  const changed=taskId!==(linked?.id||'');
+  if(await mutate({type:'goal.subtask.save',payload:{month:plan.month,goalId:goal.id,...(st?{expected:st.rev}:{}),...(changed?{taskId}:{}),subtask}},changed&&taskId?ui('子任务已关联原事项，完成状态和用时以原事项为准。'):st?ui('子任务已保存。'):ui('子任务已添加。')))close();
  };
  const cancel=async(cancelled:boolean)=>{if(st&&await mutate({type:'goal.subtask.cancel',payload:{month:plan.month,goalId:goal.id,id:st.id,cancelled}},cancelled?ui('子任务已取消，记录保留，不计入完成比例。'):ui('子任务已恢复。')))close();};
  return <GoalModal title={st?ui('编辑子任务'):ui('添加子任务')} onClose={close} error={error}><form onSubmit={save}><fieldset disabled={busy}>
   <p className="goal-modal-context">{goal.title}</p>
+  {(st?.status!=='cancelled')&&<label>{ui('关联已有事项（可不填）')}<select value={taskId} onChange={e=>pickTask(e.target.value)}><option value="">{ui('不关联，安排到某天时再新建')}</option>{candidates.map(t=><option key={t.id} value={t.id}>{t.title}{t.date?' · '+md(t.date):' · '+ui('未排期')}{finished(t)?' · '+ui('已完成'):''}</option>)}</select><small className="hint">{ui('选了原事项就不再新建当日事项；完成状态和用时都以原事项为准，历史投入保留。')}</small></label>}
   <label>{ui('子任务')}<input required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)} autoFocus placeholder={ui('例如：完成文献综述第一节')}/></label>
   <label>{ui('完成标准（一句话，可不填）')}<input maxLength={300} value={criterion} onChange={e=>setCriterion(e.target.value)} placeholder={ui('例如：写完 1500 字并发给导师')}/></label>
   <DurationInput label={ui('预计用时')} value={minutes} max={44640} onChange={setMinutes}/>
@@ -103,11 +108,11 @@ export function SubtaskEditor({state:s,plan,goal,st,busy,mutate,error,close}:{st
 function ScheduleDialog({state:s,r,busy,error,schedule,close}:{state:State;r:Ref;busy:boolean;error:string;schedule:(ref:Ref,date:string)=>Promise<boolean>;close:()=>void}){
  const today=businessDate(s.settings),task=liveLinkedTask(s.tasks,r.st);
  const [date,setDate]=useState(task?.date&&task.date>=today?task.date:today);
- return <GoalModal title={task?ui('改到哪天'):ui('安排到某天')} onClose={close} error={error}><form onSubmit={async e=>{e.preventDefault();if(await schedule(r,date))close();}}><fieldset disabled={busy}>
+ return <GoalModal title={task?.date?ui('改到哪天'):ui('安排到某天')} onClose={close} error={error}><form onSubmit={async e=>{e.preventDefault();if(await schedule(r,date))close();}}><fieldset disabled={busy}>
   <p className="goal-modal-context">{r.st.title}</p>
   <div className="chips">{[[ui('今天'),today],[ui('明天'),offsetDate(today,1)],[ui('后天'),offsetDate(today,2)]].map(([n,d])=><button key={d} type="button" aria-pressed={date===d} onClick={()=>setDate(d)}>{n}</button>)}</div>
   <label>{ui('日期')}<input type="date" required min={today} value={date} onChange={e=>setDate(e.target.value)}/></label>
-  <p className="hint">{task?ui('会移动已关联的当日事项，不会再新建一个。'):ui('会在这天生成一个关联的当日事项；在今日页完成它，子任务会自动打勾。')}</p>
+  <p className="hint">{task?ui('会移动已关联的事项，不会再新建一个。'):ui('会在这天生成一个关联的当日事项；在今日页完成它，子任务会自动打勾。')}</p>
   <div className="form-footer"><button type="button" onClick={close}>{ui('取消')}</button><button className="primary" disabled={!date||date<today||task?.date===date}>{task?.date===date?ui('已在这天'):tr('安排到 {0}',md(date))}</button></div>
  </fieldset></form></GoalModal>;
 }
