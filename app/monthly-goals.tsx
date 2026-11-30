@@ -50,7 +50,7 @@ export default function MonthlyGoals({state:s,busy,mutate,error}:{state:State;bu
   {detail?<GoalDetail state={s} plan={plan} goal={detail} busy={busy} mutate={mutate} actions={actions} back={()=>setOpenGoal(null)} edit={()=>setGoalEdit(detail)}/>:<>
    <div className="goals-toolbar"><div className="tabs" role="group" aria-label={ui('查看方式')}><button aria-pressed={tab==='goals'} onClick={()=>setTab('goals')}>{ui('目标')}</button><button aria-pressed={tab==='weeks'} onClick={()=>setTab('weeks')}>{ui('按周')}</button></div><button className="primary" onClick={()=>setGoalEdit('new')}><Plus size={16}/>{ui('新建目标')}</button></div>
    {tab==='goals'?<div className="goals-grid">{plan.goals.map(g=>{const c=goalCard(s,g,today),link=goalLinkName(s,g);return <button key={g.id} type="button" className="goal-card" onClick={()=>setOpenGoal(g.id)}>
-    <span className="goal-card-top"><span className={'goal-priority '+g.priority}>{ui(g.priority==='must'?'必须':'希望')}</span>{c.overdue>0&&<span className="goal-late">{tr('{0} 项已过期',c.overdue)}</span>}</span>
+    <span className="goal-card-top"><span className={'goal-priority '+g.priority}>{ui(g.priority==='must'?'必须':'可选')}</span>{c.overdue>0&&<span className="goal-late">{tr('{0} 项已过期',c.overdue)}</span>}</span>
     <strong className="goal-card-title">{g.title}</strong>{link&&<small className="goal-card-link">{link}</small>}
     <span className="goal-card-progress"><i className="goals-bar"><b style={{width:pct(c.ratio)}}/></i><span>{progressText(c)}</span></span>
     <span className="goal-card-meta"><span>{tr('剩余 {0} 项',c.remaining)}</span>{c.nextDue&&<span className={dueState({status:'open',due:c.nextDue} as never,today)}>{tr('最近截止 {0}',md(c.nextDue))}</span>}<span>{tr('预计 {0}',fmt(c.estimate))}</span><span>{tr('已投入 {0}',fmt(c.invested))}</span></span>
@@ -71,7 +71,7 @@ function GoalDetail({state:s,plan,goal,busy,mutate,actions,back,edit}:{state:Sta
  const move=(id:string,to:number)=>void mutate({type:'goal.subtask.move',payload:{month:plan.month,goalId:goal.id,id,to}});
  return <section className="goal-detail panel">
   <header className="goal-detail-head"><button type="button" className="text-btn" onClick={back}><ArrowLeft size={15}/>{ui('全部目标')}</button>
-   <div className="goal-detail-title"><span className={'goal-priority '+goal.priority}>{ui(goal.priority==='must'?'必须':'希望')}</span><h2>{goal.title}</h2><button type="button" className="icon-btn" aria-label={ui('编辑目标')} title={ui('编辑目标')} onClick={edit}><Pencil size={15}/></button></div>
+   <div className="goal-detail-title"><span className={'goal-priority '+goal.priority}>{ui(goal.priority==='must'?'必须':'可选')}</span><h2>{goal.title}</h2><button type="button" className="icon-btn" aria-label={ui('编辑目标')} title={ui('编辑目标')} onClick={edit}><Pencil size={15}/></button></div>
    {link&&<small>{link}</small>}{goal.note&&<p className="goal-detail-note">{goal.note}</p>}
    <div className="goal-card-progress"><i className="goals-bar"><b style={{width:pct(c.ratio)}}/></i><span>{progressText(c)}</span></div>
    {m.kind!=='checklist'&&<form className="goal-current" onSubmit={e=>{e.preventDefault();const v=Number(current);if(Number.isFinite(v))void mutate({type:'goal.progress.set',payload:{month:plan.month,goalId:goal.id,current:m.kind==='time'?Math.round(v*60):v}},ui('当前进度已更新。'));}}>
@@ -124,7 +124,7 @@ function GoalEditor({state:s,month,goal,busy,mutate,error,close,removed}:{state:
    {s.modules.some(x=>projects.some(p=>p.id===x.projectId))&&<optgroup label={ui('项目模块')}>{s.modules.filter(x=>projects.some(p=>p.id===x.projectId)).map(x=><option key={x.id} value={'module:'+x.id}>{projects.find(p=>p.id===x.projectId)?.name} · {x.name}</option>)}</optgroup>}
    {courses.length>0&&<optgroup label={ui('学习子项')}>{courses.map(c=><option key={c.id} value={'course:'+c.id}>{c.name}</option>)}</optgroup>}
   </select></label>
-  <div className="goal-field"><span>{ui('优先级')}</span><div className="chips">{(['must','want'] as const).map(p=><button key={p} type="button" aria-pressed={priority===p} onClick={()=>setPriority(p)}>{ui(p==='must'?'必须':'希望')}</button>)}</div></div>
+  <div className="goal-field"><span>{ui('优先级')}</span><div className="chips">{(['must','want'] as const).map(p=><button key={p} type="button" aria-pressed={priority===p} onClick={()=>setPriority(p)}>{ui(p==='must'?'必须':'可选')}</button>)}</div></div>
   <div className="goal-field"><span>{ui('进度怎么算')}</span><div className="chips">{([['checklist','按子任务勾选'],['count','按数量'],['time','按时长']] as const).map(([k,n])=><button key={k} type="button" aria-pressed={kind===k} onClick={()=>setKind(k)}>{ui(n)}</button>)}</div>
    <small className="hint">{kind==='checklist'?ui('完成的子任务 ÷ 全部子任务；取消的不计入。'):kind==='count'?ui('例如 Easy German 16 → 64 个视频。第一版手动填写当前数量。'):ui('例如德语本月 40h。第一版手动填写已投入时长。')}</small></div>
   {kind==='count'&&<div className="fields cols-3"><label>{ui('单位')}<input maxLength={20} value={unit} onChange={e=>setUnit(e.target.value)} placeholder={ui('个视频')}/></label><label>{ui('起始数量')}<input type="number" min={0} step="any" value={start} onChange={e=>setStart(e.target.value)}/></label><label>{ui('目标数量')}<input type="number" min={0} step="any" required value={target} onChange={e=>setTarget(e.target.value)}/></label></div>}

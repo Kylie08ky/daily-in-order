@@ -78,7 +78,7 @@ Follow a 12-hour design goal through weekly allocation, daily scheduling, a time
 
 ### Monthly goals: break goals into subtasks you can tick off (v0.29.0 preview)
 
-**Monthly goals** in the sidebar holds a few goals per month. Mark each as Must or Nice to have, and optionally link a project, project module or learning item. Progress can be the share of ticked subtasks, an amount (e.g. 16 → 64 videos) or time (e.g. 40h this month); in this first version, amount and time are updated by hand.
+**Monthly goals** in the sidebar holds a few goals per month. Mark each as Must or Optional, and optionally link a project, project module or learning item. Progress can be the share of ticked subtasks, an amount (e.g. 16 → 64 videos) or time (e.g. 40h this month); in this first version, amount and time are updated by hand.
 
 - **Subtasks** have a title, a one-sentence “done when”, an estimate, and an optional due date and week. Amount goals can have milestones; when you tick one, you can record the actual amount.
 - **Overview**: one card per goal with progress, items left, next due date, estimate and time spent; the top shows overall progress and how many Must goals are done. Overdue unticked subtasks turn orange and are never moved automatically.
