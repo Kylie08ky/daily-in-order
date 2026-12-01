@@ -23,6 +23,7 @@ import {moveRelatedChildren} from './time-metrics.ts';
 import { focusSeconds, potentialWealth, closeFocusSpan } from './focus-clock.ts';
 import { z } from 'zod';
 import {applyLifeCommand} from './life-commands.ts';
+import {applyFinanceImport} from './finance-import-commands.ts';
 import { type State,type Command,idString,dateString,optionalDate,optionalTime,projectModuleGroups,progressBasisSchema,taskInput,repeatSchema,projectInput,settingsSchema,assertTask,validateState,initializeDay,businessDate,offsetDate,liveTasks,finished,capacity,recommendations,occurs } from './model.ts';
 
 /** Every command ends with subtasks mirroring their linked daily tasks, wherever the task was completed or reopened. */
@@ -32,6 +33,7 @@ export function applyCommand(input:State,command:Command,instant=new Date(),newI
 }
 function applyCore(input:State,command:Command,instant:Date,newId:()=>string):State{
  if(command.type.startsWith('goal.'))return applyGoalCommand(input,command,instant,applyCommand);
+ if(command.type.startsWith('finance.import'))return applyFinanceImport(input,command,instant);
  if(command.type==='task.complete.progress')return completeWithProgress(input,command,instant,applyCommand);
  if(command.type.startsWith('classification.'))return applyClassification(input,command,instant);
  if(command.type==='task.dates.correct'){

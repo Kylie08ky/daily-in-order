@@ -28,7 +28,7 @@ test('a linked split task whose segments are past shows "to schedule" with the r
  assert.equal(t.date==='2026-11-14'||!!t.plans,true,'the stored date is only the first segment');
  assert.deepEqual(linkedTaskDay(s,t,today),{date:'',pending:71,planned:true,split:true});
  assert.deepEqual(linkedTaskDay(s,task(s,'plain'),today),{date:'',pending:60,planned:false,split:false},'never scheduled: just "linked"');
- assert.deepEqual(weekTodo(s,'2026-11-30').map(x=>x.st.id),['s-neo','s-plain'],'both still need a day this week');
+ assert.deepEqual(weekTodo(s,'2026-11-30',today).map(x=>x.st.id),['s-neo','s-plain'],'both still need a day this week');
 });
 
 test('scheduling such a subtask adds one segment for the remainder (closing the overdue one) instead of failing; retries change nothing',()=>{
@@ -41,7 +41,7 @@ test('scheduling such a subtask adds one segment for the remainder (closing the 
  assert.deepEqual(linkedTaskDay(s,t,today),{date:'2026-12-03',pending:0,planned:true,split:true});
  assert.deepEqual(run(s,'goal.subtask.schedule',{month:M,goalId:'g',id:'s-neo',date:'2026-12-03',taskId:'seg-1'}).tasks,s.tasks,'a retry changes nothing');
  assert.throws(()=>run(s,'goal.subtask.schedule',{month:M,goalId:'g',id:'s-neo',date:'2026-12-04',taskId:'seg-2'}),/都已排好/);
- assert.deepEqual(weekTodo(s,'2026-11-30').map(x=>x.st.id),['s-plain']);
+ assert.deepEqual(weekTodo(s,'2026-11-30',today).map(x=>x.st.id),['s-plain']);
 });
 
 test('subtask rows read the real day of the linked task, never task.date',()=>{

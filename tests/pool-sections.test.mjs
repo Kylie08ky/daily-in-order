@@ -50,7 +50,7 @@ test('a subtask can link an existing task: no new task, done state and time stay
  s=saveSub(s,'sub-neo','Neo4j 02',{taskId:'neo'});
  assert.equal(s.tasks.length,count,'no new daily task');
  assert.equal(sub(s,'sub-neo').taskId,'neo');
- assert.ok(weekTodo(s,'2026-11-30').some(x=>x.st.id==='sub-neo'),'a linked task with no day still counts as "this week, not on a day yet" on Today');
+ assert.ok(weekTodo(s,'2026-11-30',today).some(x=>x.st.id==='sub-neo'),'a linked task with no day still counts as "this week, not on a day yet" on Today');
  const g=s.goalPlans[0].goals[0];assert.equal(goalCard(s,g,today).invested,45,'time recorded before linking counts for the goal');
  s=run(s,'goal.subtask.check',{month:M,goalId:'g1',id:'sub-neo',done:true});
  assert.equal(task(s,'neo').progress,100,'ticking the subtask completes the original task');

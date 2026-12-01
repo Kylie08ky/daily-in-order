@@ -148,7 +148,7 @@ Scheduling and projects are the core. Add other modules to suit the way you work
 | Follow your learning and course progress | Custom modules and activities, separate time and quantity tracking, weekly, monthly and all-time views; step back to earlier weeks or months with ‹ ›, or click the dates to jump to any week |
 | Remember where you left off in a book | A bookshelf, covers, current page and session history, with reading time and progress |
 | Build routines and keep moving | Habit, sleep and workout logs, with optional daily intake and nutrition targets |
-| Manage everyday spending | Custom accounts, budgets and currencies, with separate totals for each currency |
+| Manage everyday spending | Custom accounts, budgets and currencies, with separate totals for each currency; import an iCost .xlsx export: preview first, match or create each account, never import the same entry twice, and undo the whole batch in one tap (v0.30.0 preview) |
 | See where your time went | Effort trends, project progress and focus history, with sources you can review and correct |
 | Back up or take your records with you | JSON backup and restore, task CSV and calendar ICS import/export |
 

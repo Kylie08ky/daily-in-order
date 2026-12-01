@@ -64,9 +64,9 @@ test('overdue subtasks are only flagged, never moved; "this week" lists unschedu
  assert.equal(dueState(find(s,'a','a1'),'2026-12-03'),'overdue');assert.equal(dueState(find(s,'a','a2'),'2026-12-01'),'soon');assert.equal(dueState(find(s,'a','a4'),'2026-11-30'),'');
  s=run(s,'goal.plan.save',{month:M,note:'',available:null},new Date('2026-12-04T10:00:00Z'));
  assert.deepEqual(find(s,'a','a1'),before);assert.equal(goalCard(s,g(s,'a'),'2026-12-04').overdue,2);
- assert.deepEqual(weekTodo(s,weeks[0]).map(x=>x.st.id),['a1','b1','c1']);
+ assert.deepEqual(weekTodo(s,weeks[0],'2026-11-30').map(x=>x.st.id),['a1','b1','c1']);
  s=run(s,'goal.subtask.schedule',{month:M,goalId:'b',id:'b1',date:'2026-11-30',taskId:'task-b1'});
- assert.deepEqual(weekTodo(s,weeks[0]).map(x=>x.st.id),['a1','c1']);
+ assert.deepEqual(weekTodo(s,weeks[0],'2026-11-30').map(x=>x.st.id),['a1','c1']);
 });
 
 test('time on a linked task is counted once: project statistics and the goal card read the same record',()=>{
