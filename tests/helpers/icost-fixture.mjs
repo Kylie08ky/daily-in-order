@@ -1,8 +1,9 @@
-// Fictional iCost export for tests: November 2026, 47 rows (38 expenses, 4 incomes, 5 transfers incl. one frozen → available).
+// Fictional iCost export for tests: November 2026, 47 rows (37 expenses, 4 incomes, 6 transfers incl. one frozen → available
+// and one paid-by-others → own account: family card tops up the phone account by 15 €, which later pays a 9.99 € bill).
 import zlib from 'node:zlib';
 
 export const HEADER=['日期','类型','金额','一级分类','二级分类','账户1','账户2','备注','货币','标签','账本','位置','退款','优惠','手续费','图片链接'];
-export const CASH='虚构 现金',CARD='虚构 储蓄卡',FIXED='虚构 定期',FAMILY='虚构 家人代付';
+export const CASH='虚构 现金',CARD='虚构 储蓄卡',FIXED='虚构 定期',FAMILY='虚构 家人代付',PHONE='虚构 话费账户';
 const serial=(date,time)=>{const [h,m]=time.split(':').map(Number);return (Date.UTC(...date.split('-').map((v,i)=>i===1?v-1:+v))/86400000)+25569+(h*60+m)/1440;};
 
 /** Rows as iCost writes them; dates alternate between Excel serials and text. */
@@ -18,6 +19,8 @@ export function november47(){
  rows[10][12]='2.50';// refund
  rows[11][14]='0.35';// fee
  rows[12][7]='';rows[12][4]='';// no note, no second-level category → first-level only
+ rows[36]=['2026-11-20 20:00:00','转账',15,'','',FAMILY,PHONE,'虚构 家人充话费','EUR','','日常','','','','',''];// 他人代付转入
+ rows[37]=['2026-11-22 08:00:00','支出',-9.99,'通讯','话费',PHONE,'','虚构 话费','EUR','','日常','','','','',''];// spent later from the topped-up account
  rows.push(['2026-11-01 09:00:00','收入',1800,'工资','','虚构 储蓄卡','','虚构 工资','EUR','','日常','','','','','']);
  rows.push(['2026-11-10 10:00:00','收入',120,'兼职','','虚构 储蓄卡','','虚构 家教','EUR','','日常','','','','','']);
  rows.push([serial('2026-11-20','12:00'),'收入',35.5,'其他','红包','虚构 现金','','','EUR','','日常','','','','','']);

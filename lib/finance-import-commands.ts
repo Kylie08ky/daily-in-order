@@ -3,7 +3,7 @@ import {type State,type Command,validateState} from './model.ts';
 import {accountSchema,transactionSchema,importBatchSchema} from './life-schema.ts';
 import {currencySchema} from './finance-currency.ts';
 import {financeBudgets} from './finance.ts';
-import {importKind,rowProblem,fill,type AccountKind} from './icost-import.ts';
+import {importKind,rowProblem,type AccountKind} from './icost-import.ts';
 
 const id=z.string().min(1).max(100).regex(/^[\w.:-]+$/);
 const day=z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -27,37 +27,40 @@ export function applyFinanceImport(input:State,command:Command,instant:Date):Sta
   if(prefs.importBatches.some(b=>b.id===p.batchId))return input;// replayed command
   if(p.bucket!=='other'&&!financeBudgets(s).some(b=>b.id===p.bucket))throw Error('所选预算不存在，请重新选择。');
   const decisions=new Map(p.accounts.map(d=>[d.name,d])),created=new Map<string,z.infer<typeof accountSchema>>();
-  const account=(name:string)=>{
+  // Resolve a name without creating anything: a row is checked first, and a new account is made only for a valid row.
+  type Ref={id:string;name:string;currency:z.infer<typeof currencySchema>;kind:AccountKind};
+  const resolve=(name:string):Ref|undefined|null=>{
    if(!name)return undefined;
-   const d=decisions.get(name);if(!d)throw Error(`请为账户「${name}」选择匹配或新建。`);
-   if(d.action==='match'){const a=s.life.accounts.find(x=>x.id===d.id&&!x.deletedAt);if(!a)throw Error(`匹配的账户「${name}」已归档或不存在，请重新选择。`);return a;}
-   let a=created.get(name)||s.life.accounts.find(x=>x.id===d.id);
-   if(a&&!created.has(name))throw Error('账户 ID 已存在，请重新打开导入。');
-   if(!a){
-    if(s.life.accounts.filter(x=>!x.deletedAt).length>=50)throw Error('账户数量已达上限（50 个），请先归档不用的账户或改为匹配已有账户。');
-    a=accountSchema.parse({id:d.id,importId:p.batchId,name,currency:d.currency,kind:d.kind,opening:d.kind==='external'?null:d.opening,asOf:d.asOf,note:'iCost 导入'});
-    s.life.accounts.push(a);created.set(name,a);
-   }
-   return a;
+   const d=decisions.get(name);if(!d)return null;
+   if(d.action==='match'){const a=s.life.accounts.find(x=>x.id===d.id&&!x.deletedAt);return a?{id:a.id,name:a.name,currency:a.currency,kind:a.kind}:null;}
+   if(!created.has(name)&&s.life.accounts.some(x=>x.id===d.id))return null;// an id clash: never reuse someone else's account
+   return {id:d.id,name,currency:d.currency,kind:d.kind};
+  };
+  const create=(name:string)=>{
+   const d=decisions.get(name);if(d?.action!=='create'||created.has(name))return;
+   if(s.life.accounts.filter(x=>!x.deletedAt).length>=50)throw Error('账户数量已达上限（50 个），请先归档不用的账户或改为匹配已有账户。');
+   const a=accountSchema.parse({id:d.id,importId:p.batchId,name,currency:d.currency,kind:d.kind,opening:d.kind==='external'?null:d.opening,asOf:d.asOf,note:'iCost 导入'});
+   s.life.accounts.push(a);created.set(name,a);
   };
   const keys=new Set(s.life.transactions.filter(t=>!t.deletedAt&&t.importKey).map(t=>t.importKey!));
   if(s.life.transactions.length+p.rows.length>30000)throw Error('流水数量将超过上限，请分批导入。');
-  let imported=0;
+  // Only valid rows are written; an invalid row (account missing or archived, currency mismatch, paid-by-others receiving,
+  // same account on both sides, id clash) is counted as invalid and skipped, never failing the whole batch.
+  let imported=0,existing=0,invalid=0;
   for(const r of p.rows){
-   if(keys.has(r.key))continue;
-   const from=account(r.from),to=account(r.to);
-   const problem=rowProblem(r,from&&{...from,kind:from.kind as AccountKind},to&&{...to,kind:to.kind as AccountKind});
-   if(problem)throw Error(fill(problem.message,problem.args).replace(/，已跳过$/,'，请重新检查导入预览。'));
-   if(s.life.transactions.some(t=>t.id===r.id))throw Error('流水 ID 已存在，请重新打开导入。');
+   if(keys.has(r.key)){existing++;continue;}
+   const from=resolve(r.from),to=resolve(r.to);
+   if(from===null||to===null||rowProblem(r,from,to)||s.life.transactions.some(t=>t.id===r.id)){invalid++;continue;}
+   if(from)create(r.from);if(to)create(r.to);
    keys.add(r.key);imported++;
-   s.life.transactions.push(transactionSchema.parse({id:r.id,importId:p.batchId,importKey:r.key,date:r.date,currency:r.currency,kind:importKind(r.type,from as never,to as never),
+   s.life.transactions.push(transactionSchema.parse({id:r.id,importId:p.batchId,importKey:r.key,date:r.date,currency:r.currency,kind:importKind(r.type,from,to),
     title:r.title,cents:r.cents,fromId:from?.id||'',toId:to?.id||'',category:r.category||'其他',bucket:r.type==='expense'?p.bucket:'other',note:r.note}));
   }
   for(const d of p.accounts){
    const a=d.action==='create'?created.get(d.name):s.life.accounts.find(x=>x.id===d.id&&!x.deletedAt);
    if(a)prefs.importAccounts['icost:'+d.name]=a.id;
   }
-  prefs.importBatches=[...prefs.importBatches,importBatchSchema.parse({id:p.batchId,source:'icost',file:p.file,at:now,rows:p.rows.length,imported,skipped:p.rows.length-imported,accounts:[...created.values()].map(a=>a.id)})].slice(-50);
+  prefs.importBatches=[...prefs.importBatches,importBatchSchema.parse({id:p.batchId,source:'icost',file:p.file,at:now,rows:p.rows.length,imported,skipped:existing+invalid,invalid,accounts:[...created.values()].map(a=>a.id)})].slice(-50);
  }else if(command.type==='finance.import.undo'){
   const p=z.object({batchId:id}).parse(command.payload),batch=prefs.importBatches.find(b=>b.id===p.batchId);
   if(!batch)throw Error('找不到这次导入记录。');

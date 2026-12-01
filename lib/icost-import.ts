@@ -142,10 +142,17 @@ export function newAccount(s:State,rows:IcostRow[],name:string,newId:()=>string)
 }
 
 type Acct={id:string;name:string;currency:Currency;kind:AccountKind};
-/** Transaction kind after matching: a transfer from a frozen account into an available one is a release. */
-export const importKind=(type:IcostType,from?:Acct,to?:Acct)=>type==='transfer'&&from?.kind==='blocked'&&to?.kind==='personal'?'release' as const:type;
+/**
+ * Transaction kind after matching. Transfers depend on the two accounts:
+ * frozen → available is a release; paid-by-others → own account is "他人代付转入" (funded: the own balance grows,
+ * but it is neither income nor own spending, so money later spent from that account counts as spending once).
+ */
+export const importKind=(type:IcostType,from?:Acct,to?:Acct)=>type!=='transfer'?type
+ :from?.kind==='external'&&to&&to.kind!=='external'?'funded' as const
+ :from?.kind==='blocked'&&to?.kind==='personal'?'release' as const:'transfer' as const;
 /** Why a row cannot be written with these accounts (null when it can). Shared by the preview and the command. */
 export function rowProblem(r:Pick<IcostRow,'type'|'currency'>,from?:Acct,to?:Acct):{message:string;args:string[]}|null{
+ if(from&&to&&from.id===to.id)return {message:'转出和转入匹配到了同一个账户「{0}」，已跳过',args:[from.name]};
  for(const a of [from,to])if(a&&a.currency!==r.currency)return {message:'币种与账户「{0}」不一致（文件 {1}，账户 {2}），已跳过',args:[a.name,r.currency,a.currency]};
  if(to?.kind==='external')return {message:'「{0}」是他人代付账户，不能收款或转入，已跳过',args:[to.name]};
  return null;
@@ -169,5 +176,6 @@ export function icostPlan(s:State,rows:IcostRow[],decisions:AccountDecision[]){
  }
  const used=new Set(write.flatMap(r=>[r.from,r.to]).filter(Boolean));
  return {write,existing,problems,creates:decisions.filter(d=>d.action==='create'&&used.has(d.name)).length,
-  releases:write.filter(r=>importKind(r.type,resolve(r.from),resolve(r.to))==='release').length};
+  releases:write.filter(r=>importKind(r.type,resolve(r.from),resolve(r.to))==='release').length,
+  funded:write.filter(r=>importKind(r.type,resolve(r.from),resolve(r.to))==='funded').length};
 }

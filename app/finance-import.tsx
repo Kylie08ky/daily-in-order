@@ -65,7 +65,7 @@ export default function FinanceImport({state:s,mutate,busy,error,close}:{state:S
  return createPortal(<dialog {...dialogBackdrop} ref={ref} className="modal wide finance-import" aria-label={ui('导入 iCost 账单')} onCancel={e=>{e.preventDefault();if(!busy)close();}}>
   <header><h2>{ui('导入 iCost 账单')}</h2><button type="button" className="icon-btn" aria-label={ui('关闭')} onClick={close}><X/></button></header>
   {batch?<section className="import-result" role="status">
-   <p><strong>{tr('导入了 {0} 笔',batch.imported)}</strong> · {tr('跳过 {0} 笔',batch.skipped)} · {tr('新建了 {0} 个账户',batch.accounts.length)}</p>
+   <p><strong>{tr('导入了 {0} 笔',batch.imported)}</strong> · {tr('跳过 {0} 笔',batch.skipped)}{batch.invalid?tr('（其中 {0} 笔不合规）',batch.invalid):''} · {tr('新建了 {0} 个账户',batch.accounts.length)}</p>
    {batch.undoneAt?<p className="hint">{ui('这次导入已撤销，流水和新建账户在财务回收站。')}</p>:<p className="hint">{ui('如果导入有误，可以整批撤销；撤销后这批流水和新建账户移到财务回收站。')}</p>}
    <div className="form-footer">{!batch.undoneAt&&<button type="button" disabled={busy} onClick={()=>void undo(batch.id)}><Undo2 size={15}/>{ui('撤销这次导入')}</button>}<button type="button" className="primary" onClick={close}>{ui('关闭')}</button></div>
   </section>:!parsed||!preview||!plan?<section className="import-pick">
@@ -95,7 +95,7 @@ export default function FinanceImport({state:s,mutate,busy,error,close}:{state:S
    <label className="import-bucket">{ui('支出计入预算')}<select value={bucket} onChange={e=>setBucket(e.target.value)}><option value="other">{ui('不计入预算')}</option>{budgets.map(b=><option key={b.id} value={b.id}>{ui(b.name)} · {b.currency}</option>)}</select></label>
    {preview.extras.length>0&&<details className="import-notes" open><summary><AlertTriangle size={14}/>{tr('{0} 笔有退款、优惠或手续费，第一版不自动处理',preview.extras.length)}</summary>{preview.extras.map(r=><p key={r.key}>{tr('第 {0} 行',r.line)} · {r.date.slice(5)} · {r.title} · {r.extras.join('，')}</p>)}<p className="hint">{ui('这些笔按「金额」导入；需要的话，导入后在流水里手动调整。')}</p></details>}
    {(parsed.issues.length+plan.problems.length)>0&&<details className="import-notes"><summary><AlertTriangle size={14}/>{tr('{0} 行不会导入',parsed.issues.length+plan.problems.length)}</summary>{[...parsed.issues,...plan.problems].sort((a,b)=>a.line-b.line).slice(0,100).map(x=><p key={x.line+x.message}>{tr('第 {0} 行',x.line)} · {tr(x.message,...(x.args||[]))}</p>)}</details>}
-   <p className="hint">{tr('将导入 {0} 笔，跳过已存在的 {1} 笔，新建 {2} 个账户',plan.write.length,plan.existing,plan.creates)}{plan.releases?' · '+tr('其中 {0} 笔记为「冻结资金转为可用资金」',plan.releases):''}</p>
+   <p className="hint">{tr('将导入 {0} 笔，跳过已存在的 {1} 笔，新建 {2} 个账户',plan.write.length,plan.existing,plan.creates)}{plan.releases?' · '+tr('其中 {0} 笔记为「冻结资金转为可用资金」',plan.releases):''}{plan.funded?' · '+tr('{0} 笔记为「他人代付转入」（增加本人账户余额，不算收入或消费）',plan.funded):''}</p>
    <div className="form-footer"><button type="button" onClick={()=>{setParsed(null);setDrafts([]);}}>{ui('换一个文件')}</button><button type="button" className="primary" disabled={busy||!plan.write.length||decisions.bad.length>0} onClick={()=>void submit()}>{plan.write.length?tr('导入 {0} 笔',plan.write.length):ui('没有新的记录')}</button></div>
   </section>}
   {error&&<p role="alert" className="inline-error">{ui(error)}</p>}

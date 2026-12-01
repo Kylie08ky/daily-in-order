@@ -29,7 +29,7 @@ export function accountBalance(s:State,id:string,asOf='2100-12-31'){
 }
 export function monthlyFinance(s:State,month:string,currency:Currency=s.life.preferences.financeCurrency){
  const all=alive(s.life.transactions).filter(t=>t.date.startsWith(month)),destination=(id:string)=>s.life.accounts.find(a=>a.id===id)?.currency;
- const records=all.filter(t=>t.currency===currency||(['transfer','release'].includes(t.kind)&&destination(t.toId)===currency));
+ const records=all.filter(t=>t.currency===currency||(['transfer','release','funded'].includes(t.kind)&&destination(t.toId)===currency));
  const own=(id:string)=>s.life.accounts.some(a=>a.id===id&&a.kind!=='external'),expense=records.filter(t=>t.kind==='expense'&&t.currency===currency);
  const sum=(rows:typeof expense)=>rows.reduce((n,t)=>n+t.cents,0),living=sum(expense.filter(t=>t.bucket==='living')),travel=sum(expense.filter(t=>t.bucket==='travel')),self=sum(expense.filter(t=>own(t.fromId))),family=sum(expense.filter(t=>!own(t.fromId))),income=sum(records.filter(t=>t.kind==='income'&&t.currency===currency)),release=records.filter(t=>t.kind==='release'&&destination(t.toId)===currency).reduce((n,t)=>n+(t.toCents??t.cents),0);
  return {records,living,travel,self,family,income,release,expense:sum(expense),cash:income+release-self,newSavings:income-self};
