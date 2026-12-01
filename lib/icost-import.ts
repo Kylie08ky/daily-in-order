@@ -1,4 +1,5 @@
 import type {State} from './model.ts';
+import {matchBills} from './bill-match.ts';
 import type {Cell} from './xlsx-read.ts';
 import {currencies,currencyNames,currencyScale,type Currency} from './finance-currency.ts';
 
@@ -175,7 +176,11 @@ export function icostPlan(s:State,rows:IcostRow[],decisions:AccountDecision[]){
   write.push(r);
  }
  const used=new Set(write.flatMap(r=>[r.from,r.to]).filter(Boolean));
- return {write,existing,problems,creates:decisions.filter(d=>d.action==='create'&&used.has(d.name)).length,
+ // Expenses from an existing account that pay a fixed bill period (same account, ±3 days, ±10%); new accounts have no bills.
+ const charges=write.flatMap(r=>{const from=resolve(r.from),d=byName.get(r.from);return r.type==='expense'&&from&&d?.action==='match'?[{row:r,date:r.date,cents:r.cents,fromId:from.id}]:[];});
+ const bills=matchBills(s,charges).map(({charge,period})=>({key:charge.row.key,line:charge.row.line,title:charge.row.title,date:charge.row.date,cents:charge.row.cents,currency:charge.row.currency,
+  bill:period.key,name:period.bill.name,due:period.date,expected:period.bill.cents!}));
+ return {write,existing,problems,bills,creates:decisions.filter(d=>d.action==='create'&&used.has(d.name)).length,
   releases:write.filter(r=>importKind(r.type,resolve(r.from),resolve(r.to))==='release').length,
   funded:write.filter(r=>importKind(r.type,resolve(r.from),resolve(r.to))==='funded').length};
 }

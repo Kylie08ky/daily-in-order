@@ -24,3 +24,11 @@
 .import-result p{margin:0 0 10px}
 .finance-import .form-footer button{display:inline-flex;align-items:center;gap:6px}
 @media(max-width:700px){.import-summary,.import-account-new{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.import-bills{margin-top:10px;padding:8px 12px;border-radius:10px;background:#eef4e6;color:#34492c;font-size:13px}
+.import-bills summary{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600}
+.import-bill{display:flex;flex-direction:row;align-items:flex-start;gap:8px;margin:0;font-size:13px;padding:6px 0;border-top:1px solid #dbe5cf;cursor:pointer}
+.import-bill input{margin-top:3px;flex:none}
+.import-bill small{display:block;color:#5d6b55}
+.bill-duplicates{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#f6efe3;color:#6a4f2e;font-size:13px}
+.bill-duplicates p{margin:0 0 6px}
+.bill-duplicates .data-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;border-top:1px solid #eadcc4}

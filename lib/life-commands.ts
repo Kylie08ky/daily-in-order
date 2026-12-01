@@ -6,6 +6,7 @@ import {financeBudgets,paymentCurrency} from './finance.ts';
 import {type State,type Command,taskInput,businessDate,initializeDay,recommendations,validateState} from './model.ts';
 import {mealSchema,expenditureSchema,nutritionProfileSchema,learningCategory,courseSchema,bookSchema,workoutSchema,entrySchema,habitSchema,checkinSchema,sleepSchema,bodySchema,accountSchema,transactionSchema,billSchema,savingSchema,budgetSchema,lifePreferences,type LifeTable,type Entry} from './life-schema.ts';
 import {billOccurrences,refTable,alive,activityStats} from './life-metrics.ts';
+import {linkBill} from './bill-match.ts';
 const schemas={meals:mealSchema,expenditures:expenditureSchema,budgets:budgetSchema,courses:courseSchema,books:bookSchema,workouts:workoutSchema,entries:entrySchema,habits:habitSchema,checkins:checkinSchema,sleep:sleepSchema,body:bodySchema,accounts:accountSchema,transactions:transactionSchema,bills:billSchema,savings:savingSchema};
 const table=z.enum(['meals','expenditures','budgets','courses','books','workouts','entries','habits','checkins','sleep','body','accounts','transactions','bills','savings']);
 type RecordRow={id:string;deletedAt:string|null};
@@ -83,7 +84,11 @@ export function applyLifeCommand(input:State,command:Command,instant=new Date(),
   if(p.table==='accounts'){const a=r as z.infer<typeof accountSchema>,old=s.life.accounts.find(x=>x.id===a.id);if(old&&old.currency!==a.currency&&(old.opening!==null&&old.opening!==0||s.life.transactions.some(t=>t.fromId===a.id||t.toId===a.id)||s.life.bills.some(b=>b.accountId===a.id)||s.life.savings.some(g=>g.allocations.some(x=>x.accountId===a.id))))throw new Error('已有余额、流水或关联记录的账户不能直接改币种，请新建账户。');if(old&&old.kind!==a.kind&&(s.life.transactions.some(t=>t.fromId===a.id||t.toId===a.id)||s.life.bills.some(b=>b.accountId===a.id)))throw new Error('已有流水的账户不能改变归属类型，请新增账户。');}
   if(p.table==='transactions'){const t=r as z.infer<typeof transactionSchema>;for(const id of [t.fromId,t.toId].filter(Boolean))if(!s.life.accounts.some(a=>a.id===id&&!a.deletedAt))throw new Error('请使用未归档账户。');
    if(t.kind==='funded'){const from=s.life.accounts.find(a=>a.id===t.fromId),to=s.life.accounts.find(a=>a.id===t.toId);if(from?.kind!=='external')throw new Error('他人代付转入的转出账户须是他人代付账户。');if(!to||to.kind==='external')throw new Error('他人代付转入的转入账户须是本人账户。');}
-   if(['transfer','release','funded'].includes(t.kind)&&t.fromId&&t.fromId===t.toId)throw new Error('转出和转入不能是同一个账户。');}
+   if(['transfer','release','funded'].includes(t.kind)&&t.fromId&&t.fromId===t.toId)throw new Error('转出和转入不能是同一个账户。');
+   const before=s.life.transactions.find(x=>x.id===t.id);
+   // A new bill link (记一笔 with a matching fixed bill) pays that period; an existing link must keep fitting the expense.
+   if(t.billKey&&t.billKey!==before?.billKey)linkBill(s,t,t.billKey,now);
+   else if(t.billKey&&(t.kind!=='expense'||t.fromId!==before?.fromId))throw new Error('这笔流水已核销固定账单，只能保持同一扣款账户的支出；如需修改，请删除后重新记录。');}
   if(p.table==='sleep'){const v=r as z.infer<typeof sleepSchema>,existing=s.life.sleep.find(x=>!x.deletedAt&&x.date===v.date);if(existing&&existing.id!==v.id)throw new Error('当晚已有记录，请编辑原记录。');}
   if(p.table==='transactions'||p.table==='bills'){const value=r as {bucket:string};if(value.bucket!=='other'&&s.life.budgets.some(b=>b.id===value.bucket&&b.deletedAt)&&!(rows(p.table).some(old=>old.id===r.id&&(old as unknown as {bucket:string}).bucket===value.bucket)))throw new Error('预算已归档，请选择其他预算。');}
   upsert(p.table,r);
@@ -93,6 +98,11 @@ export function applyLifeCommand(input:State,command:Command,instant=new Date(),
   if(p.table==='entries'){const e=r as Entry,t=s.tasks.find(x=>x.id===e.taskId);if(p.preserveTime&&t)e.progressOnly=true;if(!e.progressOnly&&t?.id==='activity:'+e.id&&!s.life.entries.some(x=>x.id!==e.id&&!x.deletedAt&&x.taskId===t.id)){t.deletedAt=r.deletedAt;}}
  }else if(command.type==='life.checkin'){
   const p=z.object({habitId:z.string(),date:z.string(),value:z.number().min(0),note:z.string().optional()}).parse(command.payload),h=s.life.habits.find(x=>x.id===p.habitId&&!x.deletedAt);if(!h)throw new Error('习惯不存在。');if(p.date<h.start)throw new Error('打卡日期不能早于习惯开始日期。');const old=s.life.checkins.find(x=>x.habitId===p.habitId&&x.date===p.date);const record=checkinSchema.parse({...old,id:old?.id||newId(),...p,deletedAt:null});if(old)Object.assign(old,record);else s.life.checkins.push(record);
+ }else if(command.type==='life.bill.link'){
+  // 确认入账 found an expense that already is this period's charge: link it instead of recording the payment twice.
+  const p=z.object({billId:z.string(),date:z.string(),transactionId:z.string()}).parse(command.payload),occ=billOccurrences(s,p.date,p.date).find(x=>x.bill.id===p.billId);if(!occ)throw new Error('这一天没有对应账单。');
+  const tx=s.life.transactions.find(t=>t.id===p.transactionId&&!t.deletedAt);if(!tx)throw new Error('记录不存在。');if(tx.billKey)throw new Error('这笔流水已核销其他账单。');
+  linkBill(s,tx,occ.key,now);
  }else if(command.type==='life.bill.plan'||command.type==='life.bill.pay'){
   const p=z.object({billId:z.string(),date:z.string(),paidDate:z.string().optional(),cents:z.number().int().positive().optional()}).parse(command.payload),occ=billOccurrences(s,p.date,p.date).find(x=>x.bill.id===p.billId);if(!occ)throw new Error('这一天没有对应账单。');const b=occ.bill,taskId='bill:'+occ.key;
   if(command.type==='life.bill.plan'){

@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
-import {FileSpreadsheet,Undo2,X,AlertTriangle} from 'lucide-react';
+import {FileSpreadsheet,Undo2,X,AlertTriangle,ReceiptText} from 'lucide-react';
 import {type State,type Command} from '../lib/model';
 import {financeBudgets} from '../lib/finance';
 import {currencies,currencyNames,formatMoney,parseMoney,moneyInput,type Currency} from '../lib/finance-currency';
@@ -22,7 +22,7 @@ export default function FinanceImport({state:s,mutate,busy,error,close}:{state:S
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const el=ref.current;el?.showModal();return()=>el?.close();},[]);
  const [parsed,setParsed]=useState<Parsed|null>(null),[readError,setReadError]=useState(''),[reading,setReading]=useState(false);
- const [drafts,setDrafts]=useState<Draft[]>([]),[bucket,setBucket]=useState('other'),[batchId,setBatchId]=useState(newId),[done,setDone]=useState('');
+ const [drafts,setDrafts]=useState<Draft[]>([]),[bucket,setBucket]=useState('other'),[batchId,setBatchId]=useState(newId),[done,setDone]=useState(''),[keepOpen,setKeepOpen]=useState<Set<string>>(()=>new Set());
  const prefs=s.life.preferences,accounts=s.life.accounts.filter(a=>!a.deletedAt),budgets=financeBudgets(s);
  const open=async(file:File)=>{
   setReadError('');setReading(true);
@@ -30,7 +30,7 @@ export default function FinanceImport({state:s,mutate,busy,error,close}:{state:S
    const {rows:table}=await readXlsxSheet(new Uint8Array(await file.arrayBuffer()),ICOST_SHEET);
    const result=parseIcost(table,prefs.financeCurrency);
    if(!result.rows.length)throw Error(result.issues.length?'表格里没有可以导入的收支记录。':'表格是空的。');
-   setParsed({file:file.name.slice(0,200),...result});setDrafts(icostAccounts(result.rows).map(name=>suggestAccount(s,result.rows,name,newId)));setBatchId(newId());
+   setParsed({file:file.name.slice(0,200),...result});setDrafts(icostAccounts(result.rows).map(name=>suggestAccount(s,result.rows,name,newId)));setBatchId(newId());setKeepOpen(new Set());
   }catch(e){setReadError(e instanceof Error?e.message:String(e));}
   finally{setReading(false);}
  };
@@ -51,7 +51,8 @@ export default function FinanceImport({state:s,mutate,busy,error,close}:{state:S
  const submit=async()=>{
   if(!parsed||!plan||!plan.write.length||decisions.bad.length)return;
   const payload={batchId,source:'icost' as const,file:parsed.file,bucket,accounts:decisions.out,
-   rows:plan.write.map(r=>({id:newId(),key:r.key,date:r.date,type:r.type,cents:r.cents,currency:r.currency,title:r.title,category:r.category,note:r.note,from:r.from,to:r.to}))};
+   rows:plan.write.map(r=>({id:newId(),key:r.key,date:r.date,type:r.type,cents:r.cents,currency:r.currency,title:r.title,category:r.category,note:r.note,from:r.from,to:r.to})),
+   bills:plan.bills.filter(b=>!keepOpen.has(b.key)).map(b=>({key:b.key,bill:b.bill}))};
   if(await mutate({type:'finance.import',payload},ui('导入完成，余额和预算已更新。')))setDone(batchId);
  };
  const undo=async(id:string)=>{
@@ -65,7 +66,7 @@ export default function FinanceImport({state:s,mutate,busy,error,close}:{state:S
  return createPortal(<dialog {...dialogBackdrop} ref={ref} className="modal wide finance-import" aria-label={ui('导入 iCost 账单')} onCancel={e=>{e.preventDefault();if(!busy)close();}}>
   <header><h2>{ui('导入 iCost 账单')}</h2><button type="button" className="icon-btn" aria-label={ui('关闭')} onClick={close}><X/></button></header>
   {batch?<section className="import-result" role="status">
-   <p><strong>{tr('导入了 {0} 笔',batch.imported)}</strong> · {tr('跳过 {0} 笔',batch.skipped)}{batch.invalid?tr('（其中 {0} 笔不合规）',batch.invalid):''} · {tr('新建了 {0} 个账户',batch.accounts.length)}</p>
+   <p><strong>{tr('导入了 {0} 笔',batch.imported)}</strong> · {tr('跳过 {0} 笔',batch.skipped)}{batch.invalid?tr('（其中 {0} 笔不合规）',batch.invalid):''} · {tr('新建了 {0} 个账户',batch.accounts.length)}{batch.billed?' · '+tr('核销了 {0} 期固定账单',batch.billed):''}</p>
    {batch.undoneAt?<p className="hint">{ui('这次导入已撤销，流水和新建账户在财务回收站。')}</p>:<p className="hint">{ui('如果导入有误，可以整批撤销；撤销后这批流水和新建账户移到财务回收站。')}</p>}
    <div className="form-footer">{!batch.undoneAt&&<button type="button" disabled={busy} onClick={()=>void undo(batch.id)}><Undo2 size={15}/>{ui('撤销这次导入')}</button>}<button type="button" className="primary" onClick={close}>{ui('关闭')}</button></div>
   </section>:!parsed||!preview||!plan?<section className="import-pick">
@@ -95,6 +96,10 @@ export default function FinanceImport({state:s,mutate,busy,error,close}:{state:S
    <label className="import-bucket">{ui('支出计入预算')}<select value={bucket} onChange={e=>setBucket(e.target.value)}><option value="other">{ui('不计入预算')}</option>{budgets.map(b=><option key={b.id} value={b.id}>{ui(b.name)} · {b.currency}</option>)}</select></label>
    {preview.extras.length>0&&<details className="import-notes" open><summary><AlertTriangle size={14}/>{tr('{0} 笔有退款、优惠或手续费，第一版不自动处理',preview.extras.length)}</summary>{preview.extras.map(r=><p key={r.key}>{tr('第 {0} 行',r.line)} · {r.date.slice(5)} · {r.title} · {r.extras.join('，')}</p>)}<p className="hint">{ui('这些笔按「金额」导入；需要的话，导入后在流水里手动调整。')}</p></details>}
    {(parsed.issues.length+plan.problems.length)>0&&<details className="import-notes"><summary><AlertTriangle size={14}/>{tr('{0} 行不会导入',parsed.issues.length+plan.problems.length)}</summary>{[...parsed.issues,...plan.problems].sort((a,b)=>a.line-b.line).slice(0,100).map(x=><p key={x.line+x.message}>{tr('第 {0} 行',x.line)} · {tr(x.message,...(x.args||[]))}</p>)}</details>}
+   {plan.bills.length>0&&<details className="import-bills" open><summary><ReceiptText size={14}/>{tr('将核销 {0} 期账单',plan.bills.length-plan.bills.filter(b=>keepOpen.has(b.key)).length)}</summary>
+    <p className="hint">{ui("这些支出与固定账单同账户、在扣款日前后 3 天内、金额相差不超过 10%。导入后这期账单标为已扣款，不再计入扣款准备。取消勾选的仍按普通支出导入。")}</p>
+    {plan.bills.map(b=><label className="import-bill" key={b.key}><input type="checkbox" checked={!keepOpen.has(b.key)} onChange={e=>{const on=e.target.checked;setKeepOpen(v=>{const n=new Set(v);if(on)n.delete(b.key);else n.add(b.key);return n;});}}/><span><strong>{b.name}</strong> · {tr('{0} 到期',b.due.slice(5))} · {ui('预计')} {formatMoney(b.expected,b.currency)}<small>{tr('第 {0} 行',b.line)} · {b.date.slice(5)} · {b.title} · {formatMoney(b.cents,b.currency)}</small></span></label>)}
+   </details>}
    <p className="hint">{tr('将导入 {0} 笔，跳过已存在的 {1} 笔，新建 {2} 个账户',plan.write.length,plan.existing,plan.creates)}{plan.releases?' · '+tr('其中 {0} 笔记为「冻结资金转为可用资金」',plan.releases):''}{plan.funded?' · '+tr('{0} 笔记为「他人代付转入」（增加本人账户余额，不算收入或消费）',plan.funded):''}</p>
    <div className="form-footer"><button type="button" onClick={()=>{setParsed(null);setDrafts([]);}}>{ui('换一个文件')}</button><button type="button" className="primary" disabled={busy||!plan.write.length||decisions.bad.length>0} onClick={()=>void submit()}>{plan.write.length?tr('导入 {0} 笔',plan.write.length):ui('没有新的记录')}</button></div>
   </section>}
