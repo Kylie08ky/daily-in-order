@@ -4,7 +4,7 @@ import {t as ui} from '../lib/i18n';
 
 export function TaskGestureHint(){return <div className="task-gesture-hint"><span><ChevronLeft/>{ui('左滑完成')}</span><span>{ui('右滑到次日')}<ChevronRight/></span><span>{ui('点击编辑')}</span><span><GripVertical/>{ui('手柄排序')}</span></div>;}
 
-export function SwipeTask({id,children,complete,defer,disabled}:{id:string;children:ReactNode;complete?:()=>void;defer?:()=>void;disabled:boolean}){
+export function SwipeTask({id,children,complete,defer,disabled,deferText=['右滑到次日','松开移到次日']}:{id:string;children:ReactNode;complete?:()=>void;defer?:()=>void;disabled:boolean;deferText?:[string,string]}){
  const [dx,setDx]=useState(0),[dragging,setDragging]=useState(false),[ready,setReady]=useState(false);
  const gesture=useRef<{id:number;x:number;y:number;dx:number;axis:''|'x'|'y'}|null>(null);
  const suppress=useRef(false);
@@ -29,7 +29,7 @@ export function SwipeTask({id,children,complete,defer,disabled}:{id:string;child
    g.dx=x;setDragging(true);setReady(Math.abs(x)>=Math.min(90,e.currentTarget.clientWidth*.25));setDx((x<0?!!complete:!!defer)?Math.max(-140,Math.min(140,x)):x*.08);
   }} onPointerUp={finish} onPointerCancel={reset} onLostPointerCapture={reset}
   onClickCapture={e=>{if(suppress.current){e.preventDefault();e.stopPropagation();suppress.current=false;}}}>
-  <div className={'swipe-reveal '+(dx<0?'complete':'defer')} aria-hidden="true" style={{visibility:dx&&(dx<0?complete:defer)?'visible':'hidden'}}>{dx<0?<><Check/>{ui(ready?'松开完成':'左滑完成')}</>:<>{ui(ready?'松开移到次日':'右滑到次日')}<ChevronRight/></>}</div>
+  <div className={'swipe-reveal '+(dx<0?'complete':'defer')} aria-hidden="true" style={{visibility:dx&&(dx<0?complete:defer)?'visible':'hidden'}}>{dx<0?<><Check/>{ui(ready?'松开完成':'左滑完成')}</>:<>{ui(ready?deferText[1]:deferText[0])}<ChevronRight/></>}</div>
   <div className="swipe-foreground" style={{transform:`translateX(${dx}px)`}}>{children}</div>
  </div>;
 }

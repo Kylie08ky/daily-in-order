@@ -44,3 +44,8 @@ progress.over::-moz-progress-bar{background:#c0703f}
 :root .app-shell .task-investment progress.over::-webkit-progress-value{background:#e0894f}
 :root .app-shell .task-investment progress.over::-moz-progress-bar{background:#e0894f}
 :root .app-shell .agenda-list-scroll .task-investment > small.task-overrun{color:#f2b07e;font-size:11px}
+.follow-up-note{display:grid;gap:6px;font-size:13px}
+.follow-up-note input{height:36px;margin:0}
+.follow-up-switch{display:grid;gap:8px;justify-items:start;margin:4px 0 8px;padding:10px 12px;border:1px solid #c9d4bd;border-radius:12px;background:#f6f8f2}
+.follow-up-switch .hint{margin:0}
+.follow-up-summary{margin:0 0 12px}

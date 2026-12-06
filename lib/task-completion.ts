@@ -1,3 +1,4 @@
+import {dropFollowUpDay} from './follow-up.ts';
 import type {State,Task} from './model.ts';
 import {rawPlans,taskOnDate,planStatus,taskPlans} from './task-plans.ts';
 import {localParts,investmentByTask,minutesInRange} from './task-investment.ts';
@@ -10,6 +11,7 @@ export function completionDate(t:Task,timezone:string){
 }
 export function closeCompletedPlans(t:Task,s?:State){
  if(t.progress!==100)return;
+ dropFollowUpDay(t,s);// 跟进型: the pending follow-up day is removed, not kept as an ended plan
  if(t.plans)t.plans=rawPlans(t).map(p=>p.closed?p:{...p,closed:true,...(s?{endReason:planStatus(s,t,p) as 'completed'|'closed_with_task'}:{})});
  if(t.remainingEstimate)t.remainingEstimate={initialMinutes:t.remainingEstimate?.initialMinutes??t.minutes,minutes:0,actualAtSet:t.actual||0};
 }

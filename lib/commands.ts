@@ -11,6 +11,7 @@ import {applyDevelopmentCommand,applyReadingCheckpoint} from './development-proj
 import {applyActivityProgress} from './activity-progress.ts';
 import {deferTask} from './defer-task.ts';
 import {continueTask} from './continue-task.ts';
+import {applyFollowUp} from './follow-up.ts';
 import {applyTemplateCommand} from './resident-tasks.ts';
 import {applyTaskPlan,planForDate,calendarTasks} from './task-plans.ts';
 import {applyPlanningSchedule} from './planning-workflow.ts';
@@ -73,6 +74,7 @@ function applyCore(input:State,command:Command,instant:Date,newId:()=>string):St
  if(command.type==='reading.checkpoint')return applyReadingCheckpoint(input,command);
  if(command.type==='task.defer')return deferTask(input,command);
  if(command.type==='task.continue')return continueTask(input,command,instant);
+ if(command.type.startsWith('task.followup.'))return applyFollowUp(input,command,instant);
  if(command.type==='activity.progress')return applyActivityProgress(input,command,instant);
  if(command.type.startsWith('template.'))return applyTemplateCommand(input,command,instant);
  if(command.type.startsWith('task.plan.'))return applyTaskPlan(input,command,instant);

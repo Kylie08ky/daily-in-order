@@ -17,6 +17,8 @@ import DurationInput from './duration-input';
 import './task-record.css';
 type Mutate=(c:Command,message?:string)=>Promise<boolean>;
 export function TaskProgress({task,dayMinutes}:{task:Task;dayMinutes?:number}){
+ // 跟进型: no estimate, so no time bar and no "over"; just the time spent and the note for the next follow-up.
+ if(task.followUp)return <div className="task-investment follow-up"><span>{dayMinutes!==undefined?<>{ui("当日投入")} {fmt(dayMinutes)} · </>:null}{ui("累计")} {fmt(task.actual||0)}{task.followUp.note&&task.progress<100?<> · {ui('备注')}：{task.followUp.note}</>:null}</span></div>;
  const estimate=currentEstimate(task),over=task.progress<100&&estimate>0&&(task.actual||0)>estimate?(task.actual||0)-estimate:0;
  const time=progressSource(task)==='time',percent=time&&currentEstimate(task)?Math.min(100,Math.round((task.actual||0)/currentEstimate(task)*100)):task.progress;
  return <div className="task-investment"><span>{time?ui("时长投入"):ui("完成进度")} <b>{percent}%</b> {dayMinutes!==undefined?<> · {ui("当日投入")} {fmt(dayMinutes)} · {ui("任务累计")} </>:ui("· 累计")}{fmt(task.actual||0)}{currentEstimate(task)?ui(" / 预计 ")+fmt(currentEstimate(task)):''}</span>{task.remainingEstimate&&<small>{ui('剩余计划')} {fmt(remainingMinutes(task))} · {ui('初始预计')} {fmt(task.remainingEstimate.initialMinutes)}</small>}<progress className={over?'over':undefined} max={100} value={percent} aria-label={task.title+ui("进度")}/>{over?<small className="task-overrun">{tr('超出 {0}',fmt(over))}<span className="task-overrun-hint"> · {ui('还没完成？点「明天做」换一天继续。')}</span></small>:time&&percent>=100&&task.progress<100&&<small>{ui("已达到预计用时，做完后可标记整项完成。")}</small>}</div>;

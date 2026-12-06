@@ -98,7 +98,7 @@ test('both completion forms take the default from the shared rule, show Planned 
 test('Edit task reads top-down: title, date, schedule/duration, then folded category and more settings',()=>{
  const wb=fs.readFileSync('app/workbench.tsx','utf8');
  const at=k=>{const i=wb.indexOf(k);assert.ok(i>0,k);return i;};
- const order=[at('<label>{ui("事项标题 *")}'),at('{live&&<TaskDateMove'),at('{live?.plans?<TaskScheduleSummary'),at('<details className="task-editor-extra task-editor-classify" open={entryKind!==\'once\'||undefined}>'),at('<details className="task-editor-extra">')];
+ const order=[at('<label>{ui("事项标题 *")}'),at('{live&&<TaskDateMove'),at('live?.plans?<TaskScheduleSummary'),at('<details className="task-editor-extra task-editor-classify" open={entryKind!==\'once\'||undefined}>'),at('<details className="task-editor-extra">')];
  assert.deepEqual([...order].sort((a,b)=>a-b),order);
  assert.ok(at('<TaskClassification state={state} task={t}')>order[3]&&at("<label>{ui('任务类型')}")>order[3]);
  assert.ok(!wb.includes('日期在最上方「改到哪天」修改'));

@@ -13,7 +13,7 @@ export * from './goal-plan-schema.ts';
  * While the linked task is live, the subtask's done state mirrors the task (see syncGoalLinks), so ticking in
  * Today, the task pool or the goal page always agrees.
  */
-type TaskLike={id:string;deletedAt:string|null;progress:number;completedDate?:string;date:string;title:string;plans?:unknown[]};
+type TaskLike={id:string;deletedAt:string|null;progress:number;completedDate?:string;date:string;title:string;plans?:unknown[];followUp?:unknown};
 type StateLike={goalPlans:GoalPlan[];tasks:TaskLike[];settings:{weekStart:'monday'|'sunday';timezone:string}};
 
 export const liveLinkedTask=<T extends TaskLike>(tasks:T[],st:GoalSubtask)=>st.taskId?tasks.find(t=>t.id===st.taskId&&!t.deletedAt):undefined;
@@ -76,7 +76,7 @@ export function goalCard<S extends StateLike>(s:S,goal:Goal,today:string){
  const dues=open.map(x=>x.due).filter(Boolean).sort();
  const investment=investmentByTask(s as never);
  const invested=goal.subtasks.reduce((n,st)=>{const t=liveLinkedTask(s.tasks,st);return n+(t?[...(investment.get(t.id)||new Map()).values()].reduce((a,b)=>a+b,0):0);},0);
- return {...p,remaining:open.length,nextDue:dues[0]||'',overdue:open.filter(x=>dueState(x,today)==='overdue').length,estimate:goal.subtasks.filter(x=>x.status!=='cancelled').reduce((n,x)=>n+x.minutes,0),invested:Math.round(invested)};
+ return {...p,remaining:open.length,nextDue:dues[0]||'',overdue:open.filter(x=>dueState(x,today)==='overdue').length,estimate:goal.subtasks.filter(x=>x.status!=='cancelled'&&!liveLinkedTask(s.tasks,x)?.followUp).reduce((n,x)=>n+x.minutes,0)/* 跟进型 subtasks have no estimate */,invested:Math.round(invested)};
 }
 
 export function planSummary(plan:GoalPlan){

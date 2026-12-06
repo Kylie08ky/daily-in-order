@@ -117,6 +117,7 @@ export function applyGoalCommand(input:State,command:Command,instant:Date,apply:
    const linked=liveLinkedTask(s.tasks,st);
    if(linked){
     if(finished(linked))throw Error('子任务已完成，无需再安排。');
+    if(linked.followUp){s=apply(s,{type:'task.followup.next',payload:{id:linked.id,date:p.date}},instant);break;}// 跟进型: the chosen day becomes the next follow-up
     if(linked.plans){
      // A split task: schedule the unscheduled remainder as one new segment through "调整剩余计划" (task.plan.reestimate):
      // the remaining time stays the same, upcoming segments without recorded time are kept, older ones are closed with their history.

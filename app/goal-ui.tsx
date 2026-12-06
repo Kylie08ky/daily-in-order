@@ -39,8 +39,9 @@ export function SubtaskMeta({state:s,plan,goal,st,showGoal}:Ref&{state:State;sho
  if(showGoal){const link=goalLinkName(s,goal);parts.push(<span key="g">{link||goal.title}</span>);}
  if(st.due)parts.push(<span key="d" className={'goal-due '+due}>{due==='overdue'?tr('已过期 · 截止 {0}',md(st.due)):tr('截止 {0}',md(st.due))}</span>);
  if(n>0)parts.push(<span key="w">{tr('第 {0} 周',n)}</span>);
- if(st.minutes)parts.push(<span key="m">{fmt(st.minutes)}</span>);
- if(task&&day&&st.status==='open'){
+ if(st.minutes&&!task?.followUp)parts.push(<span key="m">{fmt(st.minutes)}</span>);// 跟进型: no estimate shown
+ if(task?.followUp&&day&&st.status==='open')parts.push(day.followUp?<span key="t" className={'goal-on-day'+(day.followUp<today?' goal-due overdue':'')}>{tr('下次跟进 {0}',md(day.followUp))}</span>:<span key="t" className="goal-due soon">{ui('待定下次跟进')}</span>);
+ else if(task&&day&&st.status==='open'){
   if(day.date)parts.push(<span key="t" className="goal-on-day">{tr('已安排 {0}',md(day.date))}</span>);
   if(day.date&&day.pending>0)parts.push(<span key="p">{tr('另有 {0} 待安排',fmt(day.pending))}</span>);
   if(!day.date)parts.push(day.planned?<span key="t" className="goal-due soon">{day.pending?tr('待安排 {0}',fmt(day.pending)):ui('待安排')}</span>:<span key="t" className="goal-on-day">{ui('已关联事项')}</span>);

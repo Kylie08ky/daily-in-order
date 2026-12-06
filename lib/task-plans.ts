@@ -54,6 +54,7 @@ export function applyTaskPlan(input:State,command:Command,instant=new Date()){
  const {id}=z.object({id:idString}).parse(command.payload),s=structuredClone(input),t=s.tasks.find(t=>t.id===id&&!t.deletedAt);if(!t)throw Error('事项不存在。');
  if(t.parentId||liveTasks(s).some(x=>x.parentId===t.id))throw Error('请先解除包含或并行关系，再拆分安排。');
  if(s.focus?.taskId===id)throw Error('请先结束当前专注，再调整剩余计划。');
+ if(t.followUp&&command.type!=='task.plan.history')throw Error('跟进型任务请用「定下次跟进」调整日期。');
  if(command.type==='task.plan.history'){
   const p=z.object({id:idString,planId:idString,expected:z.string(),date:dateString,start:optionalTime,minutes:z.number().int().min(1).max(1440)}).parse(command.payload);
   const plans=rawPlans(t),old=plans.find(x=>x.id===p.planId);if(!old)throw Error('安排不存在。');
