@@ -32,7 +32,7 @@ export function continueTask(input:State,command:Command,instant=new Date()):Sta
  const s=structuredClone(input),t=liveTasks(s).find(x=>x.id===p.id);
  if(!t)throw Error('事项不存在。');
  const blocked=deferBlocked(s,t);if(blocked)throw Error(blocked);
- if(t.followUp)throw Error('跟进型任务请用「定下次跟进」。');
+ if(t.followUp)throw Error('跟进型任务请用「明天做」或「排时间」改下次跟进日期。');
  if(p.date<businessDate(s.settings,instant))throw Error('继续日期不能早于今天。');
  if(t.deadline&&p.date>t.deadline)throw Error('安排日期晚于事项截止日期。');
  const raw=rawPlans(t),used=new Set([...raw.map(x=>x.id),...s.sessions.filter(x=>x.taskId===t.id).map(x=>x.planId)]);

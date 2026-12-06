@@ -18,7 +18,7 @@ export function timelineItems(state:State,date:string,_tasks:Task[],filter:Timel
  const blocks=state.sessions.filter(s=>!s.deletedAt&&lookup.has(s.taskId)).flatMap(s=>sessionBlocks(s,state.settings.timezone));
  const plans:TimelineItem[]=active.flatMap(t=>rawPlans(t).filter(p=>p.date===date&&p.start).map(p=>{
   const status=planStatus(state,t,p),seconds=planSeconds(state,t,p);
-  return {id:'plan:'+t.id+':'+p.id,planId:p.id,task:t,begin:minuteOf(p.start),length:p.minutes,status,historical:!!p.closed||t.progress===100||seconds>0,plannedStart:p.start,plannedEnd:clock(minuteOf(p.start)+p.minutes),plannedMinutes:p.minutes,actualMinutes:seconds/60,untimedActual:(t.actual||0)>0&&!blocks.some(b=>b.taskId===t.id)};
+  return {id:'plan:'+t.id+':'+p.id,planId:p.id,task:t,begin:minuteOf(p.start),length:p.minutes||(t.followUp?30:0),status,historical:!!p.closed||t.progress===100||seconds>0,plannedStart:p.start,plannedEnd:clock(minuteOf(p.start)+p.minutes),plannedMinutes:p.minutes,actualMinutes:seconds/60,untimedActual:(t.actual||0)>0&&!blocks.some(b=>b.taskId===t.id)};
  }));
  const actual:TimelineItem[]=blocks.filter(b=>b.date===date).map(b=>({id:b.id,task:lookup.get(b.taskId)!,begin:b.start,length:b.end-b.start,block:b,actualStart:b.start,actualEnd:b.end,actualMinutes:b.seconds/60}));
  // A completed task with real start–end times that day is shown by its actual blocks; its plan stays under "Planned".

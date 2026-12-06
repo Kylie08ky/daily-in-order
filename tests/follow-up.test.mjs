@@ -58,8 +58,8 @@ test('12/7: after working, 定下次跟进 12/9 keeps 12/7’s time; 12/9 has th
  assert.deepEqual(open(moved).map(p=>p.date),['2026-12-10']);
  assert.deepEqual(dec7(moved,'task.followup.next',{id:'mentor',date:'2026-12-10'}).tasks,moved.tasks);
  assert.throws(()=>dec7(s,'task.followup.next',{id:'mentor',date:'2026-12-06'}),/不能早于今天/);
- assert.throws(()=>dec7(s,'task.continue',{id:'mentor',date:'2026-12-09',minutes:60}),/定下次跟进/);
- assert.throws(()=>dec7(s,'task.plan.reestimate',{id:'mentor',expected:'',remaining:60,plans:[]}),/定下次跟进/);
+ assert.throws(()=>dec7(s,'task.continue',{id:'mentor',date:'2026-12-09',minutes:60}),/下次跟进日期/);
+ assert.throws(()=>dec7(s,'task.plan.reestimate',{id:'mentor',expected:'',remaining:60,plans:[]}),/下次跟进日期/);
 });
 
 test('12/8: 完成，日期 12/8 removes the 12/9 follow-up and ticks the goal subtask on 12/8',()=>{
@@ -96,4 +96,35 @@ test('scheduling the linked goal subtask sets the next follow-up instead of addi
  // Back to a one-off task: the invested time becomes the estimate (nothing "over").
  const back=dec4(s,'task.followup.convert',{id:'mentor',on:false});
  assert.deepEqual([task(back).followUp,task(back).minutes,remainingMinutes(task(back))],[undefined,205,0]);
+});
+
+test('明天做 on 12/7 moves the next follow-up to 12/8; 排时间 then picks 12/10 with a note and an optional start time',()=>{
+ let s=dec4(fixture(),'task.followup.convert',{id:'mentor',on:true});
+ const count=s.tasks.length;
+ // 明天做: the card sends the day after the viewed day, no dialog.
+ s=dec7(s,'task.followup.next',{id:'mentor',date:'2026-12-08'});
+ assert.deepEqual(open(s).map(p=>p.date),['2026-12-08']);
+ assert.deepEqual([listed(s,'2026-12-07'),listed(s,'2026-12-08')],[false,true]);
+ // 排时间: 12/10 with a note; still one open day, no estimate.
+ s=dec7(s,'task.followup.next',{id:'mentor',date:'2026-12-10',note:'虚构 等回复'});
+ assert.deepEqual(open(s).map(p=>[p.date,p.start,p.minutes]),[['2026-12-10','',0]]);
+ assert.deepEqual([listed(s,'2026-12-08'),listed(s,'2026-12-10'),task(s).followUp.note],[false,true,'虚构 等回复']);
+ // A start time can be added; the same day and time again changes nothing.
+ const timed=dec7(s,'task.followup.next',{id:'mentor',date:'2026-12-10',start:'14:00'});
+ assert.deepEqual(open(timed).map(p=>[p.date,p.start,p.minutes]),[['2026-12-10','14:00',0]]);
+ assert.deepEqual(dec7(timed,'task.followup.next',{id:'mentor',date:'2026-12-10',start:'14:00'}).tasks,timed.tasks);
+ assert.equal(listed(timed,'2026-12-10'),true);
+ assert.deepEqual([currentEstimate(task(timed)),remainingMinutes(task(timed))],[0,0]);
+ assert.deepEqual([day(timed,'2026-12-01'),day(timed,'2026-12-02'),day(timed,'2026-12-04'),task(timed).actual],[60,80,65,205],'3h 25m stays where it was');
+ assert.equal(timed.tasks.length,count,'no duplicate task');
+});
+
+test('follow-up cards keep the same buttons as other tasks: 明天做 sets tomorrow, 排时间 opens the next follow-up dialog',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const src=await readFile(new URL('../app/workbench.tsx',import.meta.url),'utf8');
+ assert.ok(!src.includes("<span className=\"action-label\" aria-hidden=\"true\">{ui('定下次跟进')}</span>"),'no separate 定下次跟进 button');
+ assert.match(src,/type:'task\.followup\.next',payload:\{id:t\.id,date:next\}\},tr\('下次跟进改到 \{0\}'/);
+ assert.match(src,/if\(ok\)setNotice\(tr\('下次跟进改到 \{0\}',next\.slice\(5\)\)\)/,'the notice says 下次跟进改到 12-08');
+ assert.match(src,/const schedule=\(t:Task\)=>t\.followUp\?setFollowing\(t\.id\):setScheduling\(t\.id\)/);
+ assert.ok(!src.includes('右滑定下次跟进'),'swipe uses the usual 右滑到次日 text');
 });

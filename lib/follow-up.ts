@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {type State,type Task,type Command,idString,dateString,liveTasks,finished,businessDate,validateState} from './model.ts';
+import {type State,type Task,type Command,idString,dateString,optionalTime,liveTasks,finished,businessDate,validateState} from './model.ts';
 import {rawPlans,planSeconds,planLedger,currentEstimate} from './task-plans.ts';
 
 /**
@@ -43,7 +43,7 @@ export function dropFollowUpDay(t:Task,s?:State){
 export function applyFollowUp(input:State,command:Command,instant=new Date()):State{
  const s=structuredClone(input),today=businessDate(s.settings,instant);
  if(command.type==='task.followup.next'){
-  const p=z.object({id:idString,date:dateString,note:z.string().trim().max(200).optional()}).parse(command.payload);
+  const p=z.object({id:idString,date:dateString,start:optionalTime.default(''),note:z.string().trim().max(200).optional()}).parse(command.payload);
   const t=liveTasks(s).find(x=>x.id===p.id);if(!t)throw Error('事项不存在。');
   if(!t.followUp)throw Error('只有跟进型任务可以定下次跟进。');
   if(finished(t))throw Error('任务已完成，无法定下次跟进。');
@@ -52,8 +52,9 @@ export function applyFollowUp(input:State,command:Command,instant=new Date()):St
   if(t.deadline&&p.date>t.deadline)throw Error('安排日期晚于事项截止日期。');
   const open=rawPlans(t).filter(x=>!x.closed);
   // Retries and a second device sending the same choice change nothing.
-  if(open.length===1&&open[0].date===p.date&&planSeconds(s,t,open[0])===0&&t.plans){if(p.note!==undefined)t.followUp.note=p.note;return validateState(s);}
-  t.plans=sorted([...closeOpen(s,t),{id:fresh(s,t,p.date),date:p.date,start:'',minutes:0}]);
+  if(open.length===1&&open[0].date===p.date&&(open[0].start||'')===p.start&&planSeconds(s,t,open[0])===0&&t.plans){if(p.note!==undefined)t.followUp.note=p.note;return validateState(s);}
+  // A start time is optional (empty: flexible); the day still carries no estimate.
+  t.plans=sorted([...closeOpen(s,t),{id:fresh(s,t,p.date),date:p.date,start:p.start,minutes:0}]);
   if(p.note!==undefined)t.followUp.note=p.note;
   return validateState(s);
  }
