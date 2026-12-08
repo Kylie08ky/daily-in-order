@@ -70,8 +70,6 @@
 .goal-week-load.over{color:#b86a1e;font-weight:600}
 .goal-week .goal-sub{grid-template-columns:auto minmax(0,1fr);}
 .goal-week .goal-sub-actions{grid-column:2;justify-content:flex-start}
-.goal-week-todo{display:grid;gap:10px}
-.goal-week-todo .hint{display:flex;align-items:center;gap:4px;margin:0}
 .goal-modal-context{margin:0 0 12px;color:#5d6a55;font-weight:600}
 .goal-field{display:grid;gap:6px;margin-bottom:15px;font-size:13px}
 .goal-field .hint{margin:0}
@@ -84,7 +82,6 @@
 .goal-pool-group .goal-sub{padding:8px;gap:4px 8px;grid-template-columns:auto minmax(0,1fr);align-items:start}
 .goal-pool-group .goal-sub .check-btn{margin-top:2px}
 .goal-pool-group .goal-sub-actions{grid-column:2;justify-content:flex-start;flex-wrap:wrap}
-.goal-week-todo .goal-sub{align-items:start}
 .goal-pool-group .goal-sub-body strong{font-size:13px}
 .goal-pool-group .goal-due.soon{color:#b86a1e}
 .goal-pool-group .goal-due.overdue{color:#b8402e}

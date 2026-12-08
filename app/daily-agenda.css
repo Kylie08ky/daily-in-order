@@ -125,13 +125,3 @@
 :root .app-shell .task-row .task-actions .icon-btn.with-label{flex-direction:column;gap:2px;width:auto;min-width:40px;height:auto;min-height:42px;padding:4px 5px}
 :root .app-shell .task-row .task-actions .icon-btn.with-label .action-label{font-size:10px;line-height:1.1;white-space:nowrap;opacity:.92}
 :root .app-shell .task-row .task-actions .icon-btn.with-label:disabled .action-label{opacity:.6}
-/* 本周待做 sits under 当日事项 inside the fixed-height agenda column: share the height instead of spilling over 待重新安排 / 我的日常 */
-:root .app-shell .home-dashboard .dashboard-agenda{display:flex;flex-direction:column;gap:20px}
-:root .app-shell .home-dashboard .dashboard-agenda>.dashboard-schedule{flex:1 1 auto;height:auto;min-height:320px}
-:root .app-shell .home-dashboard .dashboard-agenda>.goal-week-todo{flex:0 1 auto;max-height:45%;min-height:0;overflow:auto;margin:0;padding:18px 22px}
-:root .app-shell .home-dashboard .dashboard-agenda>.goal-week-todo .dashboard-section-head{margin:0}
-/* Dark panel: subtask cards follow the dark card style so the title stays readable */
-:root .app-shell .home-dashboard .goal-week-todo .goal-sub{background:#ffffff12;border-color:#ffffff29;color:#f3f1e8}
-:root .app-shell .home-dashboard .goal-week-todo .goal-sub :is(strong,small,span){color:inherit}
-:root .app-shell .home-dashboard .goal-week-todo .goal-sub small{color:#dce4d0}
-:root .app-shell .home-dashboard .goal-week-todo .goal-sub-actions :is(button,.icon-btn):not(.primary){color:#eef3e4;background:#ffffff14;border-color:#ffffff2e}

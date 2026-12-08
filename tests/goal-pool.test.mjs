@@ -48,7 +48,8 @@ test('pool rows: checkbox, + Add to today, 📅 that shows the scheduled day, �
  assert.ok(pool.includes(":<>{goalCount>0&&goalSection}{residentGroups}{sec.other.length>0&&"),'goals first in All, then 常驻, then 其他待办');
  assert.ok(pool.includes("{ui('目标子任务只看本周')}"));
  assert.ok(wb.includes("{id:'goals',label:ui(\"月度目标\"),icon:Target}"));
- assert.ok(wb.includes("{date===today&&<WeekGoalTodo state={s} busy={busy} mutate={mutate} error={error}/>}"));
+ assert.ok(!wb.includes('WeekGoalTodo')&&!wb.includes('goal-week-todo'),'本周待做 is not on the home page; the task pool filter 目标子任务只看本周 covers it');
+ assert.ok(!fs.readFileSync('app/daily-agenda.css','utf8').includes('goal-week-todo'));
 });
 
 test('goal cards are left-aligned, top-aligned, full-width columns whose long titles wrap instead of overflowing',()=>{
